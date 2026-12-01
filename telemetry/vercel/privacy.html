@@ -4,21 +4,24 @@
 <style>:root{color-scheme:light dark}body{font:15px/1.6 system-ui,sans-serif;max-width:760px;margin:32px auto;padding:0 16px}h1{font-size:24px}h2{font-size:17px;margin-top:26px}td,th{border:1px solid #8885;padding:6px 8px;text-align:left;vertical-align:top}table{border-collapse:collapse;width:100%}</style>
 </head><body>
 <h1>Appliqué: Privacy Policy</h1>
-<p>Last updated: November 18, 2026 (beta)</p>
-<p>Appliqué is a browser extension with one purpose: filling job application forms with information you enter, so you don't type the same details on every application. This policy explains what data it handles and where that data goes.</p>
+<p>Last updated: November 30, 2026 (beta)</p>
+<p>Appliqué is a browser extension with one purpose: filling job application forms with information you enter, so you don't type the same details on every application. To help with that, it also reads the job postings you open, so you can see what a job asks for before you apply. This policy explains what data it handles and where that data goes.</p>
 
 <h2>Data stored on your device</h2>
-<p>Your profile (name, contact details, address, links, work and education history, eligibility and optional self-identification answers), your resume and cover letter, your settings, your AI API key and the AI session memory are stored only in your browser (<code>chrome.storage.local</code>). The developer cannot access this data.</p>
+<p>Your profile (name, contact details, address, links, work and education history, eligibility and optional self-identification answers), your resume and cover letter, your settings, the job postings you've opened (up to 200, with any summaries), your AI API key and the AI session memory are stored only in your browser (<code>chrome.storage.local</code>). The developer cannot access this data.</p>
 
 <h2>Data sent to the AI provider you choose (optional)</h2>
 <p>If you turn on AI answers and add your own API key, questions the extension can't answer from your profile are sent with your profile to the provider you selected (DeepSeek or Anthropic), using your key, over HTTPS. The answers come back to your browser. The provider's own privacy policy governs that request. The developer never receives it.</p>
 
+<h2>Job postings you open</h2>
+<p>When a page looks like a job posting, the extension reads it on your computer and saves it in your browser. If you added an AI API key, the posting text (not your profile) is sent to your AI provider for a short summary, in the same way as above. On LinkedIn nothing is read until you click. You can turn this off, or switch it off for a single site, on the options page.</p>
+<p>If you turn on “Copy jobs to career-ops”, each posting is also sent to the career-ops capture server running on your own computer (127.0.0.1), which saves it in your career-ops folder. Nothing leaves your computer for this.</p>
 <h2>Anonymous usage metrics (required during the beta)</h2>
 <p>This is a beta release. To use it you must accept anonymous usage metrics: the first time you open the options page, the extension shows what is collected and asks you to click “Accept and continue”. Until you accept, the extension does not fill forms and sends nothing. If you don't want metrics, uninstall the extension; that stops all collection.</p>
 <table>
 <tr><th>Sent after you accept</th><th>Never sent</th></tr>
-<tr><td>A random install ID; extension and browser version; the job site's hostname (no page path); detected framework and applicant-tracking system; number of fields found and filled; the types of fields filled (for example “email”); question labels it couldn't match, with emails and numbers masked; fill and AI timings; AI provider and model; error messages.</td>
-<td>Your profile values, anything typed into forms, AI answers, API keys, resume or cover letter, full page URLs, browsing history.</td></tr>
+<tr><td>A random install ID; extension and browser version; the job site's hostname (no page path); detected framework and applicant-tracking system; number of fields found and filled; the types of fields filled (for example “email”); question labels it couldn't match, with emails and numbers masked; for job postings, how the page was recognized (signal names and a score) and how much text was read; fill, reading and AI timings; AI provider and model; error messages.</td>
+<td>Your profile values, anything typed into forms, AI answers, job posting text or summaries, API keys, resume or cover letter, full page URLs, browsing history.</td></tr>
 </table>
 <p>Metrics are used only to improve fill accuracy, speed and reliability. They're stored in a private storage bucket that only the developer can access. IP addresses are not stored. A coarse country code from the hosting provider may be kept.</p>
 
@@ -28,7 +31,7 @@
 
 <h2>Your choices</h2>
 <ul>
-<li>Turn off AI answers at any time on the options page.</li>
+<li>Turn off AI answers, job page detection or AI summaries at any time on the options page.</li>
 <li>Stop metrics at any time by uninstalling the extension.</li>
 <li>Remove all stored data by uninstalling the extension.</li>
 <li>To have the metrics for your install deleted, open an issue with your install ID (shown in the extension's storage) at the project's GitHub page.</li>

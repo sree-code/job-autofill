@@ -35,7 +35,7 @@ The goal: when you open a job, Appliqué notices it on its own, reads and summar
 | Other | Toolbar dot on job tabs; single-page navigation via a `history.pushState` hook in the bridge; LinkedIn: nothing runs until you click, and no auto-fill; "Don't show on this site" |
 | Engine size | WASM 113 KB → 251 KB |
 | Tests | Rust unit + golden; `test/jd.test.mjs` (WASM in Node); `test/jobs-extension-e2e.mjs`: real Chrome with the extension, mock DeepSeek, the real career-ops capture server in a temp folder: posting with JSON-LD, posting without, a job list and an article (both silent), revisit (no second AI call), SPA navigation away |
-| Not done | Not yet tried on real job sites in your Chrome. The metrics receiver must be redeployed before it accepts the new `job_page` event (until then those events are dropped by the receiver) |
+| Not done | Not yet tried on real job sites in your Chrome. (Metrics receiver and privacy page redeployed 2026-11-30; `job_page` accepted.) |
 
 ---
 
