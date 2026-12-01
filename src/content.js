@@ -38,7 +38,7 @@
     });
   }
 
-  const getData = () => new Promise((r) => chrome.storage.local.get(["profile", "resume", "coverLetter", "settings"], r));
+  const getData = () => new Promise((r) => chrome.storage.local.get(["profile", "resume", "coverLetter", "settings", "learned"], r));
   const message = (msg) =>
     new Promise((r) => {
       try { chrome.runtime.sendMessage(msg, (res) => { void chrome.runtime.lastError; r(res); }); }
@@ -66,6 +66,77 @@
     if (key === "phoneDeviceType") return p.phoneDeviceType || "Mobile";
     return p[key];
   }
+
+  // ---------- learning from you ----------
+  // What Appliqué wrote into each field, so an edit can be told apart from our fill.
+  const filledFrom = new Map(); // jaf-id -> {key, value}
+  const norm = (s) => String(s || "").toLowerCase().replace(/\*|\brequired\b/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const identOf = (el) => el.name || el.id || el.getAttribute("data-automation-id") || "";
+  const sigOf = (el) => `${norm(shortLabel(el))}|${norm(identOf(el))}`;
+
+  // An answer you gave before: same question and same field name, or the same
+  // long question anywhere ("Have you ever worked for X…" is specific enough;
+  // "Job title" is not).
+  function rememberedFor(el, learned = {}) {
+    const answers = learned.answers || {};
+    const exact = answers[sigOf(el)];
+    if (exact) return exact;
+    const q = norm(shortLabel(el));
+    if (q.length < 25) return null;
+    return Object.values(answers).find((a) => norm(a.label) === q) || null;
+  }
+
+  function currentValue(el, kind) {
+    if (kind === "select") return el.selectedIndex > 0 ? el.options[el.selectedIndex].textContent.trim() : "";
+    if (kind === "choice") {
+      const group = filler.groupOf(el);
+      const on = group.find((g) => g.checked);
+      if (!on) return "";
+      return el.type === "checkbox" && group.length === 1 ? "Yes" : (on.labels?.[0]?.textContent || on.value || "").replace(/\s+/g, " ").trim();
+    }
+    return String(el.isContentEditable ? el.textContent : el.value ?? "").trim();
+  }
+
+  const PRETTY = { yearsExperience: "years of experience", howHeard: "how you heard", startDate: "start date", currentTitle: "current title", currentCompany: "current company" };
+
+  // You changed a field (a real change event from you, not our fill):
+  // - a field Appliqué filled from your profile → your profile takes the new value;
+  // - a field your profile had no value for → saved to your profile when it's a
+  //   profile question, and always remembered for the next application;
+  // - every edit is logged with the page address.
+  async function learnFrom(el) {
+    if (!(el instanceof Element) || !el.matches("input, select, textarea") || el.closest("#applique-panel-host")) return;
+    if (["password", "hidden", "file", "search"].includes(el.type) || matcher.isSiteSearch(el)) return;
+    const kind = kindOf(el);
+    if (kind === "file" || kind === "combobox") return; // shortcut: custom dropdowns aren't learned yet; their typed text isn't the chosen value
+    const label = matcher.describe(el);
+    if (el.type === "checkbox" && LEAVE_FOR_USER.test(label)) return; // consent boxes are never remembered
+    const value = currentValue(el, kind);
+    if (!value || value.length > 3000) return;
+    const id = jafId(el);
+    const was = filledFrom.get(id);
+    if (was && was.value === value) return;
+    const { profile = {}, learned = {} } = await getData();
+    const now = new Date().toISOString();
+    const url = location.href.split("#")[0];
+    const short = shortLabel(el);
+    let profileKey = null;
+    if (was && /^[a-zA-Z]+$/.test(was.key) && !["fullName", "learned", "ai"].includes(was.key)) profileKey = was.key;
+    else if (!was) {
+      const k = matcher.classify(el);
+      const repeated = NS.sections?.sectionOf(el) || /\[[1-9]\d*\]/.test(identOf(el));
+      if (k && !profile[k] && !repeated && !["resume", "coverLetter", "fullName"].includes(k)) profileKey = k;
+    }
+    const answers = { ...(learned.answers || {}), [sigOf(el)]: { label: short, value, url, at: now } };
+    const edits = was ? [{ url, label: short, key: was.key, from: was.value, to: value, at: now }, ...(learned.edits || [])].slice(0, 200) : learned.edits || [];
+    const write = { learned: { answers, edits } };
+    if (profileKey) write.profile = { ...profile, [profileKey]: value };
+    await new Promise((r) => chrome.storage.local.set(write, r));
+    filledFrom.set(id, { key: was?.key || profileKey || "learned", value });
+    const note = profileKey ? `Saved to your profile: ${PRETTY[profileKey] || profileKey.replace(/([A-Z])/g, " $1").toLowerCase()}.` : `Remembered “${short.slice(0, 40)}” for next time.`;
+    if (panel()?.isMounted()) panel().update({ learnedNote: note });
+  }
+  document.addEventListener("change", (e) => { if (e.isTrusted) learnFrom(e.composedPath()[0]).catch(() => {}); }, true);
 
   let jafSeq = 0;
   const jafId = (el) => el.getAttribute("data-jaf-id") || (el.setAttribute("data-jaf-id", `d-${++jafSeq}`), el.getAttribute("data-jaf-id"));
@@ -149,7 +220,7 @@
 
   async function runFill(useAI, t0) {
     {
-      const { profile = {}, resume, coverLetter, settings = {} } = await getData();
+      const { profile = {}, resume, coverLetter, settings = {}, learned = {} } = await getData();
       const files = { resume, coverLetter };
       const fw = (await bridge("detect")) || { primary: "unknown" };
       const adapter = adapters.adapterFor();
@@ -184,6 +255,9 @@
       // 2) DOM controls (React / Angular / Vue / vanilla all accept native-setter + events).
       const seenGroups = new Set();
       const controls = matcher.collectControls();
+      // Work experience / education blocks: job 2's fields get job 2 from the profile.
+      const sectionPlan = NS.sections ? NS.sections.plan(controls, matcher.describe) : new Map();
+      const hasList = (section) => Array.isArray(section === "experience" ? profile.experience : profile.education);
       let step = 0;
       panel()?.update({ phase: "filling", done: 0, total: controls.length });
       for (const el of controls) {
@@ -202,16 +276,37 @@
           item(id, short, filler.hasValue(el, kind) ? "existing" : "yours", required);
           continue;
         }
+        const sp = sectionPlan.get(el);
+        if (sp && hasList(sp.section)) {
+          const sval = NS.sections.valueFor(el, sp, profile);
+          const skey = `${sp.section}[${sp.index}].${sp.sub}`;
+          let ok = false;
+          if (sval != null && sval !== "") {
+            if (sp.sub === "current" && el.type === "checkbox") ok = el.checked || (el.click(), true);
+            else try { ok = await writeDom(el, kind, sval, fw); } catch (e) { console.warn("[job-autofill]", skey, e); }
+          }
+          if (ok) { report.filled.push(sp.section); markFilled(el, kind); item(id, short, "profile", required); filledFrom.set(id, { key: skey, value: String(sval) }); continue; }
+          if (filler.hasValue(el, kind)) { item(id, short, "existing", required); continue; }
+          // No such job or school in the profile (or this one is current, so no end date): left for you, not the AI.
+          if (!(sp.sub === "end" || sp.sub === "current")) item(id, short, "empty", required);
+          continue;
+        }
         const key = adapters.keyFromAdapter(adapter, el) || matcher.classify(el);
         const val = key ? valueFor(key, profile, files) : null;
         if (key && val != null && val !== "") {
           let ok = false;
           try { ok = await writeDom(el, kind, val, fw); } catch (e) { console.warn("[job-autofill]", key, e); }
-          if (ok) { report.filled.push(key); markFilled(el, kind); item(id, short, "profile", required); continue; }
+          if (ok) { report.filled.push(key); markFilled(el, kind); item(id, short, "profile", required); filledFrom.set(id, { key, value: String(val) }); continue; }
           if (!filler.hasValue(el, kind)) report.failures.push({ key, kind });
         }
         if (filler.hasValue(el, kind)) { item(id, short, "existing", required); continue; }
         if (kind === "file") { item(id, short, "empty", required); continue; }
+        const mem = rememberedFor(el, learned);
+        if (mem) {
+          let ok = false;
+          try { ok = await writeDom(el, kind, mem.value, fw); } catch {}
+          if (ok) { report.filled.push("learned"); markFilled(el, kind); item(id, short, "learned", required); filledFrom.set(id, { key: "learned", value: mem.value }); continue; }
+        }
         pendingItems.set(id, item(id, short, "empty", required));
         unknown.push({ id, label, type: kind, options: optionsOf(el, kind), required: el.required || el.getAttribute("aria-required") === "true",
           write: (v) => writeDom(el, kind, v, fw) });
@@ -234,6 +329,7 @@
             const qel = document.querySelector(`[data-jaf-id="${CSS.escape(q.id)}"]`);
             if (qel) markFilled(qel, qel.type === "radio" || qel.type === "checkbox" ? "choice" : "text", "jaf-ai");
             if (pendingItems.has(q.id)) pendingItems.get(q.id).status = "ai";
+            filledFrom.set(q.id, { key: "ai", value: String(a.answer) });
             byId.delete(a.id);
           }
         }

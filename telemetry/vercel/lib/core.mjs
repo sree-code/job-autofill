@@ -45,6 +45,7 @@ ${table("Top unmatched questions (add matcher rules)", s.topUnmatchedQuestions, 
 ${table("Fill failures (matched, write didn't stick)", s.fillFailures, ["key", "count"])}
 ${table("AI models", a.models, ["key", "count"])}${table("AI errors", a.errors, ["key", "count"])}
 ${table("Errors", s.errors, ["key", "count"])}${table("Versions", s.versions, ["key", "count"])}${table("Triggers", s.triggers, ["key", "count"])}
+${table("Job pages noticed", s.jobPages?.byHost, ["key", "count"])}${table("How job pages were recognized", s.jobPages?.signals, ["key", "count"])}${table("Job page errors", s.jobPages?.errors, ["key", "count"])}
 ${table("Countries", s.countries, ["key", "count"])}${table("Runs per day", s.dailyRuns, ["day", "runs"])}`;
 }
 

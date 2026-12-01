@@ -4,7 +4,7 @@ const SECTIONS = {
   Address: ["address1", "address2", "city", "state", "postalCode", "country", "location"],
   Links: ["linkedin", "github", "portfolio"],
   Work: ["currentCompany", "currentTitle", "yearsExperience", "salary", "startDate", "howHeard"],
-  Education: ["school", "degree", "major", "gradYear"],
+  Education: ["school", "degree", "major", "gradYear", "gpa"],
   Eligibility: ["workAuthorized", "needsSponsorship", "willingToRelocate", "previouslyEmployed"],
   "About you": ["summary", "skills", "workHistory"],
   "Voluntary self-identification": ["gender", "race", "hispanic", "veteran", "disability"],
@@ -15,7 +15,7 @@ const FOOTS = {
   "Voluntary self-identification": "Optional. Leave blank and these questions stay unanswered.",
 };
 const LABELS = { address1: "Address line 1", address2: "Address line 2", linkedin: "LinkedIn", github: "GitHub", gradYear: "Graduation year",
-  phoneDeviceType: "Phone type", howHeard: "How you heard about the job", workAuthorized: "Authorized to work", needsSponsorship: "Needs visa sponsorship",
+  phoneDeviceType: "Phone type", gpa: "GPA", howHeard: "How you heard about the job", workAuthorized: "Authorized to work", needsSponsorship: "Needs visa sponsorship",
   willingToRelocate: "Willing to relocate", previouslyEmployed: "Worked here before", hispanic: "Hispanic or Latino", workHistory: "Work history", yearsExperience: "Years of experience" };
 const LONG = new Set(["summary", "skills", "workHistory"]); // multi-line: textarea keeps newlines
 const pretty = (k) => LABELS[k] || k.replace(/([A-Z])/g, " $1").toLowerCase().replace(/^./, (c) => c.toUpperCase());
@@ -74,6 +74,10 @@ document.getElementById("importBtn").onclick = () => {
   if (!data || typeof data !== "object" || Array.isArray(data)) { out.textContent = "Expected a JSON object."; return; }
   const used = [], ignored = [];
   for (const [k, v] of Object.entries(data)) {
+    if (k === "experience" || k === "education") {
+      if (Array.isArray(v)) { renderEntries(k, v); used.push(k); } else ignored.push(k);
+      continue;
+    }
     if (!ALL_KEYS.has(k)) { ignored.push(k); continue; }
     if (v == null || v === "") continue;
     form.elements[k].value = Array.isArray(v) ? v.join(k === "workHistory" ? "\n" : ", ") : String(v);
@@ -111,6 +115,8 @@ chrome.storage.local.get(["profile", "resume", "coverLetter", "settings"], ({ pr
   showAI();
   showQuiet(settings.quietHosts || []);
   for (const [k, v] of Object.entries(profile)) if (form.elements[k]) form.elements[k].value = v;
+  renderEntries("experience", profile.experience || []);
+  renderEntries("education", profile.education || []);
   if (!form.elements.phoneDeviceType.value) form.elements.phoneDeviceType.value = "Mobile";
   if (resume) document.getElementById("resumeName").textContent = resume.name;
   if (coverLetter) document.getElementById("coverLetterName").textContent = coverLetter.name;
@@ -118,6 +124,8 @@ chrome.storage.local.get(["profile", "resume", "coverLetter", "settings"], ({ pr
 
 document.getElementById("save").onclick = async () => {
   const profile = Object.fromEntries([...new FormData(form)].filter(([, v]) => v !== ""));
+  profile.experience = readEntries("experience");
+  profile.education = readEntries("education");
   const settings = {};
   settingsEl.querySelectorAll("[name]").forEach((el) => {
     if (el.type === "checkbox") { settings[el.name] = el.checked; return; }
@@ -208,3 +216,78 @@ document.getElementById("clearJobs").onclick = async () => {
   document.getElementById("clearJobs").hidden = true;
 };
 showJobs();
+
+// ---------- work experience and education (one block per entry) ----------
+const ENTRY_FIELDS = {
+  experience: [["title", "Job title"], ["company", "Company"], ["location", "Location"], ["start", "From", "month"], ["end", "To", "month"], ["current", "I work here now", "switch"], ["description", "Description", "long"]],
+  education: [["school", "School"], ["degree", "Degree"], ["major", "Field of study"], ["location", "Location"], ["start", "From", "month"], ["end", "To (or expected)", "month"], ["gpa", "GPA"]],
+};
+const listEl = (kind) => document.getElementById(kind === "experience" ? "expList" : "eduList");
+
+function entryBlock(kind, e = {}) {
+  const box = document.createElement("div"); box.className = "group entry"; box.dataset.kind = kind;
+  const head = document.createElement("div"); head.className = "row head";
+  const t = document.createElement("b"); head.append(t);
+  const rm = document.createElement("button"); rm.type = "button"; rm.className = "link"; rm.textContent = "Remove";
+  rm.onclick = () => { box.remove(); numberEntries(kind); };
+  head.append(rm); box.append(head);
+  for (const [key, label, type] of ENTRY_FIELDS[kind]) {
+    const row = document.createElement("label"); row.className = type === "long" ? "row stack" : "row";
+    const span = document.createElement("span"); span.textContent = label; row.append(span);
+    let input;
+    if (type === "long") { input = document.createElement("textarea"); input.value = e[key] || ""; }
+    else if (type === "switch") { input = document.createElement("input"); input.type = "checkbox"; input.className = "switch"; input.checked = !!e[key]; }
+    else { input = document.createElement("input"); input.placeholder = type === "month" ? "YYYY-MM" : "Not set"; input.value = e[key] || ""; }
+    input.dataset.key = key;
+    row.append(input); box.append(row);
+  }
+  return box;
+}
+function numberEntries(kind) {
+  [...listEl(kind).children].forEach((b, i) => (b.querySelector(".head b").textContent = `${kind === "experience" ? "Job" : "School"} ${i + 1}`));
+}
+function renderEntries(kind, list) {
+  listEl(kind).replaceChildren(...list.map((e) => entryBlock(kind, e)));
+  numberEntries(kind);
+}
+function readEntries(kind) {
+  return [...listEl(kind).children].map((b) => Object.fromEntries([...b.querySelectorAll("[data-key]")].map((i) => [i.dataset.key, i.type === "checkbox" ? i.checked : i.value.trim()])))
+    .filter((e) => Object.entries(e).some(([k, v]) => k !== "current" && v));
+}
+document.getElementById("addExp").onclick = () => { listEl("experience").append(entryBlock("experience")); numberEntries("experience"); };
+document.getElementById("addEdu").onclick = () => { listEl("education").append(entryBlock("education")); numberEntries("education"); };
+
+// ---------- remembered answers and recent changes ----------
+async function showLearned() {
+  const { learned = {} } = await chrome.storage.local.get("learned");
+  const answers = Object.entries(learned.answers || {}).sort((a, b) => (a[1].at < b[1].at ? 1 : -1));
+  const mem = document.getElementById("memList");
+  if (answers.length) mem.replaceChildren(...answers.slice(0, 60).map(([sig, a]) => {
+    const row = document.createElement("div"); row.className = "row";
+    const text = document.createElement("span"); text.style.flex = "1"; text.style.minWidth = "0";
+    const b = document.createElement("b"); b.style.fontWeight = "500"; b.textContent = a.label;
+    const small = document.createElement("small"); small.style.display = "block"; small.style.color = "var(--label-2)";
+    let host = ""; try { host = new URL(a.url).hostname; } catch {}
+    small.textContent = `${a.value.slice(0, 120)}${host ? ` · ${host}` : ""}`;
+    text.append(b, small);
+    const rm = document.createElement("button"); rm.type = "button"; rm.className = "link"; rm.textContent = "Forget";
+    rm.onclick = async () => {
+      const { learned: cur = {} } = await chrome.storage.local.get("learned");
+      delete cur.answers?.[sig];
+      await chrome.storage.local.set({ learned: cur });
+      showLearned();
+    };
+    row.append(text, rm); return row;
+  }));
+  const edits = (learned.edits || []).slice(0, 10);
+  document.getElementById("editBox").hidden = !edits.length;
+  document.getElementById("editList").replaceChildren(...edits.map((e) => {
+    const row = document.createElement("div"); row.className = "row";
+    let host = ""; try { host = new URL(e.url).hostname; } catch {}
+    const span = document.createElement("span"); span.style.flex = "1";
+    span.textContent = `${e.label}: “${String(e.from).slice(0, 40)}” → “${String(e.to).slice(0, 40)}”`;
+    const when = document.createElement("span"); when.className = "value"; when.textContent = host;
+    row.append(span, when); return row;
+  }));
+}
+showLearned();

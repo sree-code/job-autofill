@@ -65,11 +65,20 @@
     const t = (el.type || "").toLowerCase();
     const listbox = el.getAttribute("aria-haspopup") === "listbox";
     if (!listbox && ["hidden", "submit", "button", "reset", "image", "password", "search"].includes(t)) return false;
+    if (isSiteSearch(el)) return false;
     if (t !== "file") {
       const r = el.getBoundingClientRect();
       if (r.width === 0 && r.height === 0) return false;
     }
     return true;
+  }
+
+  // The site's own job search ("Search job title", "Search location") is not
+  // part of the application.
+  const SEARCH = /^\s*(search|find)\b|\bsearch (jobs?|by|for|keywords?)\b|^(q|query|keywords?|search\w*)$/i;
+  function isSiteSearch(el) {
+    if (el.closest("[role=search], header, nav, [class*=search-bar], [class*=searchbar], [class*=job-search], [id*=job-search]")) return true;
+    return [el.placeholder, el.getAttribute("aria-label"), el.name, el.id, el.getAttribute("title")].some((v) => v && SEARCH.test(v));
   }
 
   const textOf = (n) => (n?.textContent || "").replace(/\s+/g, " ").trim();
@@ -132,5 +141,5 @@
     return null;
   }
 
-  NS.matcher = { collectControls, describe, classify, classifyText, RULES };
+  NS.matcher = { collectControls, describe, classify, classifyText, isSiteSearch, RULES };
 })();

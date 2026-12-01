@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Apply – Senior Software Engineer</title>
+<link rel="stylesheet" href="../src/content.css">
+<style>body{font:15px system-ui;max-width:640px;margin:24px 40px}label{display:block;margin:12px 0 4px}input,select,textarea{font:inherit;padding:6px;width:320px}fieldset{margin:16px 0}</style></head><body>
+<!-- Like careers.mastercard.com (Phenom): the site's job search sits above the application. -->
+<header><input placeholder="Search job title" id="hq"><input placeholder="Search location" id="hl"></header>
+<p>You are applying for - Senior Software Engineer (R-1)</p>
+<form>
+  <label for="em">Email *</label><input id="em" type="email" name="email" required>
+  <label for="ph">Phone</label><input id="ph" type="tel" name="phone">
+  <label for="hh">How Did You Hear About Us?</label><select id="hh" name="sourceType"><option value="">Select</option><option>LinkedIn</option><option>Company website</option><option>Referral</option></select>
+  <label for="wf">Have you ever worked for Example as an employee or provided services as a contingent worker?</label>
+  <select id="wf" name="workedHere"><option value="">Select</option><option>Yes</option><option>No</option></select>
+  <section id="workExperienceSection"><h2>Work Experience</h2>
+    <fieldset><label for="t0">Job title *</label><input id="t0" name="experienceData[0].empJobTitle" required>
+      <label for="c0">Company</label><input id="c0" name="experienceData[0].empName">
+      <label for="l0">Location</label><input id="l0" name="experienceData[0].location">
+      <label for="f0">From</label><input id="f0" name="experienceData[0].from" placeholder="MM/YYYY">
+      <label for="o0">To</label><input id="o0" name="experienceData[0].to" placeholder="MM/YYYY">
+      <label><input type="checkbox" id="cur0" name="experienceData[0].current"> I currently work here</label>
+      <label for="d0">Role description</label><textarea id="d0" name="experienceData[0].description"></textarea></fieldset>
+    <fieldset><label for="t1">Job title *</label><input id="t1" name="experienceData[1].empJobTitle" required>
+      <label for="c1">Company</label><input id="c1" name="experienceData[1].empName">
+      <label for="l1">Location</label><input id="l1" name="experienceData[1].location">
+      <label for="f1">From</label><input id="f1" name="experienceData[1].from" placeholder="MM/YYYY">
+      <label for="o1">To</label><input id="o1" name="experienceData[1].to" placeholder="MM/YYYY">
+      <label><input type="checkbox" id="cur1" name="experienceData[1].current"> I currently work here</label>
+      <label for="d1">Role description</label><textarea id="d1" name="experienceData[1].description"></textarea></fieldset>
+  </section>
+  <section><h2>Education</h2>
+    <label for="s0">School or University *</label><input id="s0" name="educationData[0].school" required>
+    <label for="dg0">Degree</label><input id="dg0" name="educationData[0].degree">
+    <label for="g0">Overall Result (GPA)</label><input id="g0" name="educationData[0].gradeAve">
+    <label for="e0">To (Actual or Expected)</label><input id="e0" name="educationData[0].to" placeholder="MM/YYYY">
+  </section>
+</form>
+<script src="harness.js"></script>
+<script src="../src/page/bridge.js"></script>
+<script src="../src/matcher.js"></script><script src="../src/filler.js"></script><script src="../src/adapters.js"></script><script src="../src/sections.js"></script><script src="../src/loader.js"></script><script src="../src/panel.js"></script><script src="../src/content.js"></script>
+</body></html>

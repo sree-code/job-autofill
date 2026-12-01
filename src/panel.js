@@ -97,6 +97,7 @@
   .dot { flex: none; width: 12px; height: 12px; border-radius: 4px; border: 1.5px dashed var(--label-3); }
   .dot.profile { border-color: var(--thread); background: color-mix(in srgb, var(--thread) 22%, transparent); }
   .dot.ai { border-color: var(--ai); background: color-mix(in srgb, var(--ai) 22%, transparent); }
+  .dot.learned { border-color: var(--thread); border-style: solid; background: color-mix(in srgb, var(--thread) 22%, transparent); }
   .dot.existing { border-style: solid; border-color: var(--label-3); background: var(--fill); }
   .dot.empty { border-color: #E5484D; }
   .dot.yours { border-color: var(--label-2); }
@@ -147,6 +148,7 @@
     ["empty", "Needs you", ""],
     ["yours", "Left for you to decide", ""],
     ["ai", "Drafted by AI", "check these"],
+    ["learned", "Your earlier answers", ""],
     ["profile", "From your profile", ""],
     ["existing", "Already filled on the page", ""],
   ];
@@ -206,7 +208,7 @@
           <footer>
             <div data-view="form">
               <button class="secondary" data-act="next">Continue to next page</button>
-              <p class="fine">Appliqué never submits. You review and submit.</p>
+              <p class="fine form-fine">Appliqué never submits. You review and submit.</p>
             </div>
             <div data-view="posting" hidden>
               <button class="secondary" data-act="summarize" hidden>Summarize this job</button>
@@ -219,7 +221,7 @@
     els = { panel: $(".panel"), tab: $(".tab"), tabIcon: $(".tab-icon"), count: $(".count"), title: $(".job .title"), org: $(".job .org"), chips: $(".job .chips"), job: $(".job"),
       seg: $(".seg"), seam: $(".seam"), bar: $(".seam i"), headline: $(".status .headline"), sub: $(".status .sub"), fill: $("[data-act=fill]"), next: $("[data-act=next]"),
       list: $(".list"), views: [...root.querySelectorAll("[data-view]")], pHead: $(".p-headline"), pSub: $(".p-sub"), pFine: $(".p-fine"), summarize: $("[data-act=summarize]"),
-      pLoader: $(".pstatus .ldr") };
+      pLoader: $(".pstatus .ldr"), formFine: $(".form-fine") };
     $("[data-act=collapse]").addEventListener("click", () => setCollapsed(true));
     els.tab.addEventListener("click", () => setCollapsed(false));
     els.fill.addEventListener("click", () => (state.phase === "consent" ? handlers.openOptions?.() : handlers.fill?.()));
@@ -344,7 +346,7 @@
     const { phase, items = [], done = 0, total = 0, nextLabel, error } = state;
     const counts = Object.fromEntries(GROUPS.map(([k]) => [k, 0]));
     for (const it of items) counts[it.status] = (counts[it.status] || 0) + 1;
-    const filled = counts.profile + counts.ai + counts.existing;
+    const filled = counts.profile + counts.ai + counts.existing + counts.learned;
     const need = counts.empty;
     const all = items.length - counts.yours; // boxes left for the user aren't part of "filled"
     const yours = counts.yours;
@@ -374,6 +376,7 @@
     els.next.textContent = nextLabel ? `Continue: ${nextLabel}` : "Continue to next page";
     els.next.title = nextLabel ? "Clicks the page's own button to move to the next step. Never Submit." : "No next-step button found on this page.";
     els.count.textContent = all ? `${filled}/${all}` : "";
+    els.formFine.textContent = state.learnedNote || "Appliqué never submits. You review and submit. Changes you make here are remembered.";
 
     // Checklist
     els.list.replaceChildren();

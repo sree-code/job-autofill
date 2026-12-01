@@ -57,5 +57,22 @@ export function aggregate(events, now = Date.now()) {
     errors: top(errors),
     versions: top(versions), triggers: top(triggers), countries: top(countries),
     dailyRuns: [...daily.entries()].sort().map(([day, runs]) => ({ day, runs })),
+    jobPages: jobPages(events),
   };
+}
+
+// Job postings noticed: where, how they were recognized, and whether reading/summaries work.
+function jobPages(events) {
+  const jp = events.filter((e) => e.type === "job_page");
+  const hosts = new Map(), signals = new Map(), sources = new Map(), errors = new Map();
+  for (const e of jp) {
+    inc(hosts, e.host || "(none)");
+    for (const s of e.signals || []) inc(signals, s);
+    if (e.source) inc(sources, e.source);
+    if (e.error) inc(errors, e.error);
+    if (e.ai?.error) inc(errors, `ai: ${e.ai.error}`);
+  }
+  const ai = jp.filter((e) => e.ai && !e.ai.error && !e.ai.cached).map((e) => e.ai.latencyMs);
+  return { count: jp.length, summaries: ai.length, avgSummaryMs: avg(ai), avgReadMs: avg(jp.map((e) => e.ms || 0)),
+    byHost: top(hosts), signals: top(signals), sources: top(sources), errors: top(errors) };
 }

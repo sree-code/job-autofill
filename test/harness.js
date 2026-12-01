@@ -17,7 +17,10 @@
   const mem = new Map();
   let session;
   window.chrome = {
-    storage: { local: { get: (keys, cb) => cb(Object.fromEntries([].concat(keys).map((k) => [k, store[k]]))) } },
+    storage: { local: {
+      get: (keys, cb) => cb(Object.fromEntries([].concat(keys).map((k) => [k, store[k]]))),
+      set: (obj, cb) => { Object.assign(store, JSON.parse(JSON.stringify(obj))); cb?.(); },
+    } },
     runtime: {
       onMessage: { addListener() {} },
       sendMessage(msg, cb) {
