@@ -116,7 +116,7 @@
     const id = jafId(el);
     const was = filledFrom.get(id);
     if (was && was.value === value) return;
-    const { profile = {}, learned = {} } = await getData();
+    const { profile = {} } = await getData();
     const now = new Date().toISOString();
     const url = location.href.split("#")[0];
     const short = shortLabel(el);
@@ -127,11 +127,10 @@
       const repeated = NS.sections?.sectionOf(el) || /\[[1-9]\d*\]/.test(identOf(el));
       if (k && !profile[k] && !repeated && !["resume", "coverLetter", "fullName"].includes(k)) profileKey = k;
     }
-    const answers = { ...(learned.answers || {}), [sigOf(el)]: { label: short, value, url, at: now } };
-    const edits = was ? [{ url, label: short, key: was.key, from: was.value, to: value, at: now }, ...(learned.edits || [])].slice(0, 200) : learned.edits || [];
-    const write = { learned: { answers, edits } };
-    if (profileKey) write.profile = { ...profile, [profileKey]: value };
-    await new Promise((r) => chrome.storage.local.set(write, r));
+    // Saved by the background script one at a time (src/learn.js), so other tabs can't overwrite it.
+    const res = await message({ type: "LEARN", sig: sigOf(el), answer: { label: short, value, url, at: now },
+      edit: was ? { url, label: short, key: was.key, from: was.value, to: value, at: now } : null, profileKey, onlyIfEmpty: !was });
+    if (res?.saved !== profileKey) profileKey = null;
     filledFrom.set(id, { key: was?.key || profileKey || "learned", value });
     const note = profileKey ? `Saved to your profile: ${PRETTY[profileKey] || profileKey.replace(/([A-Z])/g, " $1").toLowerCase()}.` : `Remembered “${short.slice(0, 40)}” for next time.`;
     if (panel()?.isMounted()) panel().update({ learnedNote: note });
@@ -536,6 +535,22 @@
   }
 
   chrome.runtime.onMessage.addListener((msg, _s, send) => {
+    // "Fill all open applications": only frames that hold an application answer.
+    if (msg?.type === "PING_APP") { if (!LINKEDIN && looksLikeApplication()) send({ app: true, title: jobInfo().title }); return; }
+    if (msg?.type === "AUTOFILL" && msg.trigger === "fill-all") {
+      if (LINKEDIN || !looksLikeApplication()) return;
+      maybeShowPanel();
+      autofill({ trigger: "fill-all" }).then(send);
+      return true;
+    }
+    if (msg?.type === "FILL_ALL_DONE") {
+      if (window.top !== window) return;
+      const r = msg.results || [];
+      const need = r.reduce((a, x) => a + (x.need || 0), 0);
+      toast(r.length ? `Filled ${r.length} application${r.length === 1 ? "" : "s"}` : "No open applications found",
+        r.length ? (need ? `${need} question${need === 1 ? "" : "s"} still need you across the tabs. Nothing was submitted.` : "Review each tab, then submit it yourself.") : "Open the application forms in tabs, then try again.");
+      return;
+    }
     if (msg?.type === "AUTOFILL") { autofill({ trigger: msg.trigger || "popup" }).then(send); return true; }
   });
 

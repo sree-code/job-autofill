@@ -1,7 +1,17 @@
 // Value writers that work with React/Vue/Angular-controlled inputs.
 (() => {
   const NS = (globalThis.JobAutofill ??= {});
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  // In a hidden tab Chrome runs timers at most once a second and pauses
+  // animation frames, so a fill there would crawl. Message-channel turns aren't
+  // throttled: hidden tabs wait on those instead (a short, bounded busy-wait).
+  function hiddenWait(ms) {
+    return new Promise((r) => {
+      const end = performance.now() + ms, ch = new MessageChannel();
+      ch.port1.onmessage = () => (performance.now() >= end ? (ch.port1.close(), r()) : ch.port2.postMessage(0));
+      ch.port2.postMessage(0);
+    });
+  }
+  const sleep = (ms) => (document.hidden ? hiddenWait(ms) : new Promise((r) => setTimeout(r, ms)));
   const norm = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
   // Frameworks track value via the prototype setter; assigning el.value directly is ignored.
@@ -84,7 +94,7 @@
   }
 
   // rAF is paused in background tabs; race it with a timer so we never hang.
-  const nextTick = () => new Promise((r) => { const t = setTimeout(r, 16); requestAnimationFrame(() => { clearTimeout(t); r(); }); });
+  const nextTick = () => (document.hidden ? hiddenWait(16) : new Promise((r) => { const t = setTimeout(r, 16); requestAnimationFrame(() => { clearTimeout(t); r(); }); }));
 
   function openMenu(input) {
     // A full click sequence on the control: react-select opens on mousedown,

@@ -1,0 +1,9 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Application – Engineer</title><style>body{font:15px system-ui;margin:24px 40px}label{display:block;margin:10px 0 4px}input{font:inherit;padding:6px;width:300px}</style></head><body>
+<h1>Apply: Engineer</h1>
+<form onsubmit="event.preventDefault(); document.body.dataset.submitted = '1';">
+<label for="fn">First Name *</label><input id="fn" name="firstName" required>
+<label for="ln">Last Name *</label><input id="ln" name="lastName" required>
+<label for="em">Email *</label><input id="em" type="email" name="email" required>
+<label for="ph">Phone</label><input id="ph" type="tel" name="phone">
+<label for="why1">Why do you want this job?</label><input id="why1" name="why">
+<button type="submit">Submit application</button></form></body></html>

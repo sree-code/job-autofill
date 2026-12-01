@@ -26,6 +26,11 @@
       sendMessage(msg, cb) {
         if (msg.type === "GATE") return cb?.({ allowed: params.get("gate") !== "0" }); // ?gate=0: metrics not accepted
         if (msg.type === "OPEN_OPTIONS") return (window.__jafOpenedOptions = true), cb?.();
+        if (msg.type === "LEARN") { // what the background does (src/learn.js), loaded by the test page as a module
+          const out = window.__applyLearn({ profile: store.profile, learned: store.learned }, msg);
+          store.profile = out.profile; store.learned = out.learned;
+          return cb?.({ saved: out.saved });
+        }
         if (msg.type === "TELEMETRY") { (window.__jafTelemetry ??= []).push(msg); return cb?.({ ok: true }); }
         if (msg.type !== "AI_ANSWER") return cb?.({});
         session ??= new window.JafAI.AnswerSession({

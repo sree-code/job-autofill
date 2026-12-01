@@ -4,6 +4,7 @@
 import { z } from "zod";
 import { engine } from "./engine.js";
 import { AnswerSession } from "./ai/session.js";
+import { serial } from "./learn.js";
 
 export const JOBS_KEY = "jobs";
 export const MAX_JOBS = 200;
@@ -62,7 +63,10 @@ export async function getJob(id) {
 }
 
 /** Save (or refresh) a posting; keeps the AI summary when the text is unchanged. */
-export async function saveJob(posting, extra = {}) {
+export function saveJob(posting, extra = {}) {
+  return serial(() => saveJobNow(posting, extra)); // ten tabs reading postings at once must not drop each other's jobs
+}
+async function saveJobNow(posting, extra) {
   const jobs = await loadJobs();
   const now = new Date().toISOString();
   const prev = jobs[posting.id];
@@ -89,7 +93,10 @@ export async function saveJob(posting, extra = {}) {
   return entry;
 }
 
-async function patchJob(id, patch) {
+function patchJob(id, patch) {
+  return serial(() => patchJobNow(id, patch));
+}
+async function patchJobNow(id, patch) {
   const jobs = await loadJobs();
   if (!jobs[id]) return null;
   jobs[id] = { ...jobs[id], ...patch };

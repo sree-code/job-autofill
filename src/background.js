@@ -2,6 +2,7 @@
 // optional AI summary + optional career-ops copy) for the content scripts.
 import { AnswerSession } from "./ai/session.js";
 import { extractPosting, saveJob, summarizeJob, sendToCareerOps } from "./jobs.js";
+import { saveLearned } from "./learn.js";
 import { createTelemetry, metricsGate } from "./telemetry.js";
 import { handleEngine } from "./engine.js";
 
@@ -52,6 +53,15 @@ chrome.runtime.onMessage.addListener((msg, _sender, send) => {
     return true;
   }
   if (msg?.type === "OPEN_OPTIONS") { chrome.runtime.openOptionsPage(); return; }
+  if (msg?.type === "LEARN") {
+    saveLearned(msg).then(send, (e) => send({ error: String(e?.message || e) }));
+    return true;
+  }
+  if (msg?.type === "FILL_ALL") {
+    fillAll().catch(() => {});
+    send({ started: true });
+    return;
+  }
   if (msg?.type === "JOB_PAGE") {
     // A small gold dot on the toolbar icon while the tab shows a job.
     const tabId = _sender?.tab?.id;
@@ -116,3 +126,42 @@ chrome.runtime.onInstalled.addListener(({ reason, previousVersion }) => {
   if (reason === "install") chrome.runtime.openOptionsPage();
   if (reason === "install" || reason === "update") telemetry.track(reason, { previousVersion }).catch(() => {});
 });
+
+// "Fill all open applications": Chrome slows and pauses hidden tabs, so each
+// application tab is brought to the front in turn, filled, and left for you to
+// review. Nothing is submitted. Progress shows on the toolbar icon (3/10).
+let fillingAll = false;
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+async function fillAll() {
+  if (fillingAll) return;
+  fillingAll = true;
+  const [start] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  const results = [];
+  try {
+    const tabs = (await chrome.tabs.query({})).filter((t) => /^https?:/.test(t.url || ""));
+    const apps = [];
+    for (const t of tabs) {
+      const r = await chrome.tabs.sendMessage(t.id, { type: "PING_APP" }).catch(() => null);
+      if (r?.app) apps.push(t);
+    }
+    for (const [i, t] of apps.entries()) {
+      chrome.action.setBadgeBackgroundColor({ color: "#2C4B83" }).catch(() => {});
+      chrome.action.setBadgeText({ text: `${i + 1}/${apps.length}` }).catch(() => {});
+      await chrome.windows.update(t.windowId, { focused: true }).catch(() => {});
+      await chrome.tabs.update(t.id, { active: true }).catch(() => {});
+      await pause(500); // let the tab become visible and render
+      const r = await Promise.race([chrome.tabs.sendMessage(t.id, { type: "AUTOFILL", trigger: "fill-all" }), pause(180_000).then(() => ({ timeout: true }))])
+        .catch((e) => ({ error: String(e?.message || e) }));
+      results.push({ tabId: t.id, title: t.title, filled: r?.filled?.length || 0, need: (r?.items || []).filter((x) => x.status === "empty").length, error: r?.error || (r?.timeout ? "timeout" : null) });
+    }
+  } finally {
+    fillingAll = false;
+    chrome.action.setBadgeText({ text: "" }).catch(() => {});
+    await chrome.storage.local.set({ fillAllLast: { at: new Date().toISOString(), results } });
+    if (start?.id != null) {
+      await chrome.windows.update(start.windowId, { focused: true }).catch(() => {});
+      await chrome.tabs.update(start.id, { active: true }).catch(() => {});
+      chrome.tabs.sendMessage(start.id, { type: "FILL_ALL_DONE", results }).catch(() => {});
+    }
+  }
+}
