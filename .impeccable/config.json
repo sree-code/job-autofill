@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "test/jobs/article.html"
+        ],
+        "createdAt": "2026-12-01T00:52:49.321Z",
+        "reason": "Claude: deliberately bare test fixture page for job-detection tests, not shipped UI"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "test/jobs/posting-jsonld.html"
+        ],
+        "createdAt": "2026-12-01T00:52:49.340Z",
+        "reason": "Claude: deliberately bare test fixture page for job-detection tests, not shipped UI"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "src/options.html"
+        ],
+        "createdAt": "2026-12-01T00:52:49.356Z",
+        "reason": "Claude: .group is an inset list; every .row/.job-row child carries 16px horizontal padding and 44px+ height (System Settings pattern), so text isn't flush"
+      }
+    ]
+  }
+}
