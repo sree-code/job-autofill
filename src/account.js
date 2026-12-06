@@ -37,21 +37,22 @@ export function backupPayload(store) {
 /** Restore only into an empty browser; otherwise this browser's data wins and is backed up. */
 export const shouldRestore = (local, backup) => !!backup?.data?.profile && !(local.profile?.email || local.profile?.firstName);
 
+let lastTokenError = "";
 function getToken(interactive) {
   return new Promise((resolve) => {
     try {
       chrome.identity.getAuthToken({ interactive }, (t) => {
-        void chrome.runtime.lastError;
+        lastTokenError = chrome.runtime.lastError?.message || "";
         resolve(typeof t === "string" ? t : t?.token || null);
       });
-    } catch { resolve(null); }
+    } catch (e) { lastTokenError = String(e?.message || e); resolve(null); }
   });
 }
 
 async function call(method, body, { interactive = false, fetchImpl = fetch } = {}) {
   for (let attempt = 0; attempt < 2; attempt++) {
     const token = await getToken(interactive);
-    if (!token) return { status: 0, error: "signed-out" };
+    if (!token) return { status: 0, error: "signed-out", detail: lastTokenError };
     const res = await fetchImpl(ACCOUNT_URL, {
       method, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined,
     });
@@ -70,7 +71,11 @@ export async function getAccount() {
 export async function signIn() {
   if (!loginReady()) return { error: "Google sign-in isn't set up in this build yet." };
   const res = await call("GET", null, { interactive: true });
-  if (res.error || res.status !== 200) return { error: res.error === "signed-out" ? "Sign-in was cancelled." : res.error || `HTTP ${res.status}` };
+  if (res.error || res.status !== 200) {
+    // Show Chrome's own reason: a cancelled chooser, a client Google doesn't know yet, a browser not signed in to Google.
+    const why = res.detail ? `Google sign-in failed: ${res.detail}` : "Sign-in was cancelled.";
+    return { error: res.error === "signed-out" ? why : res.error || `HTTP ${res.status}` };
+  }
   const local = await chrome.storage.local.get(SYNC_KEYS);
   let restored = false;
   if (shouldRestore(local, res.backup)) {

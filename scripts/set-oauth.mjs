@@ -18,5 +18,5 @@ export const extensionId = (b64) => [...createHash("sha256").update(Buffer.from(
 const path = new URL("../manifest.json", import.meta.url);
 const m = JSON.parse(readFileSync(path, "utf8"));
 if (key) { m.key = key; console.log(`key set; extension ID will be ${extensionId(key)}`); }
-if (clientId) { m.oauth2 = { client_id: clientId, scopes: ["openid", "email", "profile"] }; console.log("oauth2 client id set"); }
+if (clientId) { m.oauth2 = { client_id: clientId, scopes: ["https://www.googleapis.com/auth/userinfo.email", "https://www.googleapis.com/auth/userinfo.profile"] }; console.log("oauth2 client id set"); }
 writeFileSync(path, JSON.stringify(m, null, 2) + "\n");

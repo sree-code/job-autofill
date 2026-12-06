@@ -9,7 +9,7 @@ Checked against Google's documentation on 2026-12-05:
 **Steps marked YOU** happen in your own Google accounts. Claude doesn't create accounts or credentials.
 **Steps marked CLAUDE** are run from this repo once you send what the previous step produced.
 
-**Status (2026-12-05):** steps 1–5 done. Store item `idblfedbdijgdolfgobcenebhdclopae`; Google Cloud project `applique`, OAuth client `540989721812-vhtj22bquok56dbpive77daeqibp634j.apps.googleusercontent.com` (Chrome Extension), app in Testing with one test user; `GOOGLE_CLIENT_ID` and `ACCOUNT_KEY` set on Vercel. Left: test sign-in, then step 6. Before inviting testers, either add them as test users (up to 100) or **Publish app** on the Audience page (no verification needed for openid/email/profile).
+**Status (2026-12-05):** steps 1–5 done. Store item `idblfedbdijgdolfgobcenebhdclopae`; Google Cloud project `applique`, OAuth client `540989721812-vhtj22bquok56dbpive77daeqibp634j.apps.googleusercontent.com` (Chrome Extension), app in Testing with one test user; `GOOGLE_CLIENT_ID` and `ACCOUNT_KEY` set on Vercel. Left: test sign-in, then step 6. Before inviting testers, either add them as test users (up to 100) or **Publish app** on the Audience page (no verification needed for the email and profile scopes).
 
 Already done: the extension (0.7.0), the store zip (`npm run package` → `store/job-autofill-<version>.zip`), screenshots (`store/screenshots/`), listing text and privacy answers (`store/LISTING.md`), and these pages:
 
@@ -55,8 +55,8 @@ The script prints the extension ID the key produces; it must equal the Item ID. 
    - Terms of service: `https://job-autofill-telemetry.vercel.app/terms`
    - Authorized domain: `job-autofill-telemetry.vercel.app`. If Google asks you to verify it, send Claude the verification tag and Claude adds it to the home page.
    - Developer contact: your email
-3. **Audience**: External. While testing, add your testers' emails as test users; then **Publish app**. Appliqué asks only for `openid`, `email` and `profile`, which are not sensitive scopes.
-4. **Data access**: add the scopes `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`.
+3. **Audience**: External. While testing, add your testers' emails as test users; then **Publish app**. Appliqué asks only for `userinfo.email` and `userinfo.profile`, which are not sensitive scopes.
+4. **Data access**: add the scopes `.../auth/userinfo.email` and `.../auth/userinfo.profile` (openid is harmless but unused).
 5. **Clients → Create client** → Application type **Chrome Extension** → Item ID = the ID from step 2 → **Create**.
 6. Send the **Client ID** (`…apps.googleusercontent.com`) to Claude.
 

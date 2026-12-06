@@ -75,7 +75,7 @@ Fill job application forms on career websites with the user's own saved profile 
 | Permission | Justification |
 |---|---|
 | `storage` | Stores the user's profile, resume, cover letter, settings, saved job postings, remembered answers and optional AI API key locally in chrome.storage.local. |
-| `identity` | Google sign-in (chrome.identity.getAuthToken, scopes openid/email/profile) for the user's Appliqué account, which backs up their profile, resume and saved jobs so they can use them on another computer. Only the Google account ID and email are used. |
+| `identity` | Google sign-in (chrome.identity.getAuthToken, scopes userinfo.email and userinfo.profile) for the user's Appliqué account, which backs up their profile, resume and saved jobs so they can use them on another computer. Only the Google account ID and email are used. |
 | Host permissions (`https://*/*`, `http://*/*`) | Job applications are hosted on thousands of different domains: applicant-tracking systems such as Workday, Greenhouse, Lever and Ashby, plus each company's own career site. The content script has to run on these pages to detect form fields and fill them. It only reads and writes form fields, and only acts when the user clicks Fill this page or has turned on auto-fill. On job postings it reads the page to save and summarize the posting. The service worker also uses host access to call the AI provider the user configured (api.deepseek.com or api.anthropic.com), to send the usage metrics the user accepted, and, only if the user turns it on, to reach the user's own career-ops capture server on 127.0.0.1. |
 
 **Remote code:** No, I am not using remote code. (All JavaScript is in the package. The AI provider returns JSON text only, and that text is never executed.)

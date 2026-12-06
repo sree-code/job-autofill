@@ -84,9 +84,8 @@
   "oauth2": {
     "client_id": "540989721812-vhtj22bquok56dbpive77daeqibp634j.apps.googleusercontent.com",
     "scopes": [
-      "openid",
-      "email",
-      "profile"
+      "https://www.googleapis.com/auth/userinfo.email",
+      "https://www.googleapis.com/auth/userinfo.profile"
     ]
   }
 }

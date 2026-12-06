@@ -11,7 +11,7 @@
 <p>Your profile (name, contact details, address, links, work and education history, eligibility and optional self-identification answers), your resume and cover letter, your settings, the job postings you've opened (up to 200, with any summaries), answers you typed or changed on application forms (with the page address), your AI API key and the AI session memory are stored in your browser (<code>chrome.storage.local</code>). Part of this is also backed up to your Appliqué account, as described next.</p>
 
 <h2>Your Appliqué account (Google sign-in) and backup</h2>
-<p>During the beta you sign in with your Google account. Appliqué asks Google only for your basic sign-in information (scopes <code>openid</code>, <code>email</code> and <code>profile</code>). From it, the server uses your Google account ID and email address to identify your account. It does not access your Gmail, contacts, Drive or any other Google data.</p>
+<p>During the beta you sign in with your Google account. Appliqué asks Google only for your basic sign-in information (the <code>userinfo.email</code> and <code>userinfo.profile</code> scopes). From it, the server uses your Google account ID and email address to identify your account. It does not access your Gmail, contacts, Drive or any other Google data.</p>
 <p>When you are signed in, these are backed up to Appliqué's server so they follow you to another computer: your profile, resume, cover letter, remembered answers and edit history, and your saved jobs (their summaries and key facts, not the full posting text). Your settings, API keys and sign-in tokens are never backed up.</p>
 <ul>
 <li><b>Where:</b> a private storage bucket on Vercel (Vercel Blob), not accessible from the web.</li>
