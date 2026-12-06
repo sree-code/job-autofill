@@ -2,7 +2,7 @@
 // Contains only what the extension loads (no tests, fixtures or dev bundles).
 //   npm run package
 import { execFileSync } from "node:child_process";
-import { cp, mkdir, rm, readFile, stat } from "node:fs/promises";
+import { cp, mkdir, rm, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -14,6 +14,8 @@ const zip = path.join(root, `store/job-autofill-${version}.zip`);
 await rm(stage, { recursive: true, force: true });
 await mkdir(path.join(stage, "dist"), { recursive: true });
 for (const f of ["manifest.json", "icons", "src"]) await cp(path.join(root, f), path.join(stage, f), { recursive: true });
+// The store keeps its own key for the item: "key" is only for local builds (same ID as the store item).
+{ const mp = path.join(stage, "manifest.json"); const m = JSON.parse(await readFile(mp, "utf8")); delete m.key; await writeFile(mp, JSON.stringify(m, null, 2)); }
 await rm(path.join(stage, "icons/src"), { recursive: true }); // icon source, not loaded
 await rm(path.join(stage, "src/background.js")); // source of dist/background.js, not loaded
 await cp(path.join(root, "dist/background.js"), path.join(stage, "dist/background.js"));

@@ -366,7 +366,7 @@
           : yours ? `Everything else is filled. ${yours === 1 ? "One box is" : `${yours} boxes are`} left for you to decide.`
           : "Everything here is filled. Review it before you continue."]
         : ["Nothing to fill here", "No form fields found on this page yet."],
-      consent: ["Accept the beta terms", "Appliqué fills forms once you accept usage metrics."],
+      consent: ["Finish setting up Appliqué", "Sign in with Google and accept the beta terms in Appliqué's settings."],
     }[phase] || ["", ""];
     els.headline.textContent = H[0];
     els.sub.textContent = error ? `${H[1]} ${error}` : H[1];
@@ -400,7 +400,7 @@
     done: ["Saved to your jobs", ""],
     read: ["Saved to your jobs", ""],
     manual: ["Job posting found", "Appliqué doesn't read this site on its own. Click below to read it."],
-    consent: ["Accept the beta terms", "Appliqué reads postings once you accept usage metrics."],
+    consent: ["Finish setting up Appliqué", "Sign in with Google and accept the beta terms in Appliqué's settings."],
     error: ["Couldn't read this posting", ""],
   };
 
@@ -472,7 +472,7 @@
     const ps = state.posting;
     if (view === "posting" && ps) {
       if (!els.tabIcon.querySelector(".ldr") && L()) els.tabIcon.innerHTML = loaderSVG();
-      const label = { reading: "Reading job", summarizing: "Summarizing", done: "Job summary", read: "Job summary", manual: "Read this job", consent: "Accept terms", error: "Couldn't read" }[ps.phase] || "Job";
+      const label = { reading: "Reading job", summarizing: "Summarizing", done: "Job summary", read: "Job summary", manual: "Read this job", consent: "Set up", error: "Couldn't read" }[ps.phase] || "Job";
       els.count.textContent = label;
       els.tab.setAttribute("aria-label", `Appliqué: ${label}`);
     } else if (els.tabIcon.querySelector(".ldr")) {

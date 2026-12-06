@@ -76,12 +76,30 @@
   </header>
 
   <section id="consent" hidden>
-    <h2>Share usage metrics to use the beta</h2>
-    <p>Appliqué is in beta. To use it, you agree to send anonymous usage metrics: which job sites and form types it ran on, how many fields it filled, how long that took, and questions it couldn't match. Your profile, answers, API key and resume are never sent. Read the <a href="https://job-autofill-telemetry.vercel.app/privacy" target="_blank">privacy policy</a>. If you'd rather not, uninstall the extension.</p>
+    <h2 id="consentTitle">Share usage metrics to use the beta</h2>
+    <p id="consentMetrics">Appliqué is in beta. To use it, you agree to send anonymous usage metrics: which job sites and form types it ran on, how many fields it filled, how long that took, and questions it couldn't match. Your profile, answers, API key and resume are never sent in metrics.</p>
+    <p id="consentAccount" hidden>Signing in with Google creates your Appliqué account. Your profile, resume, cover letter, remembered answers and saved jobs are backed up, encrypted, on Appliqué's server so they follow you to another computer. Your API key and settings are never backed up. You can delete your account and backup at any time.</p>
+    <p>Read the <a href="https://job-autofill-telemetry.vercel.app/privacy" target="_blank">privacy policy</a> and <a href="https://job-autofill-telemetry.vercel.app/terms" target="_blank">terms</a>. If you'd rather not, uninstall the extension.</p>
     <button type="button" class="btn primary" id="consentYes">Accept and continue</button>
+    <span class="status" id="consentStatus"></span>
   </section>
 
   <div id="app">
+    <div class="section" id="accountBox" hidden>
+      <h2>Account</h2>
+      <div class="group">
+        <div class="row"><span>Signed in as</span><span class="value" id="accEmail"></span></div>
+        <div class="row"><span>Last backup</span><span class="value" id="accSynced"></span></div>
+      </div>
+      <div class="ai-actions" style="margin-left:0">
+        <button type="button" class="btn" id="accBackup">Back up now</button>
+        <button type="button" class="btn" id="accRestore">Restore from backup</button>
+        <button type="button" class="btn" id="accSignOut">Sign out</button>
+        <button type="button" class="btn destructive" id="accDelete">Delete account and backup</button>
+      </div>
+      <p class="foot" id="accNote">Backed up automatically a few seconds after anything changes. Encrypted on the server.</p>
+    </div>
+
     <details class="import" id="importBox">
       <summary>Import a profile from JSON</summary>
       <textarea id="importJson" placeholder='{"firstName":"Ada","lastName":"Lovelace", …}' spellcheck="false"></textarea>

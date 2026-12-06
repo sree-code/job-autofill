@@ -52,7 +52,7 @@ const cap = spawn(process.execPath, [path.join(careerOps, "capture-server.mjs"),
 let capOut = "";
 cap.stdout.on("data", (d) => (capOut += d));
 cap.stderr.on("data", (d) => (capOut += d));
-for (let i = 0; i < 50 && !/token\s+\w+/.test(capOut); i++) await sleep(100);
+for (let i = 0; i < 150 && !/token\s+\w+/.test(capOut); i++) await sleep(100); // career-ops can take a few seconds to start
 const token = capOut.match(/token\s+([0-9a-f]+)/)?.[1];
 assert.ok(token, `capture server didn't start:\n${capOut}`);
 

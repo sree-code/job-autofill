@@ -1,4 +1,5 @@
 import { metricsGate } from "./telemetry.js";
+import { accessGate, loginReady } from "./account.js";
 const SECTIONS = {
   Personal: ["firstName", "middleName", "lastName", "preferredName", "pronouns", "email", "phone", "phoneDeviceType"],
   Address: ["address1", "address2", "city", "state", "postalCode", "country", "location"],
@@ -151,18 +152,61 @@ document.getElementById("save").onclick = async () => {
   showAI();
 };
 
-// Beta gate: the page (and the extension) stays locked until metrics are accepted.
-function lockUntilAccepted(settings) {
-  const { allowed } = metricsGate(settings);
+// Beta gate: the page (and the extension) stays locked until metrics are
+// accepted and, once Google sign-in is set up in this build, you've signed in.
+const READY = loginReady();
+const ask = (op) => new Promise((r) => chrome.runtime.sendMessage({ type: "ACCOUNT", op }, (res) => { void chrome.runtime.lastError; r(res || { error: "no response" }); }));
+async function lockUntilAccepted(settings) {
+  const { account = null } = await chrome.storage.local.get("account");
+  const { allowed } = accessGate(metricsGate(settings), account, READY);
   document.getElementById("consent").hidden = allowed;
   document.getElementById("app").inert = !allowed;
+  if (READY) {
+    document.getElementById("consentTitle").textContent = "Sign in to use the beta";
+    document.getElementById("consentAccount").hidden = false;
+    document.getElementById("consentYes").textContent = "Continue with Google";
+  }
+  showAccount(account);
 }
 document.getElementById("consentYes").onclick = async () => {
+  const status = document.getElementById("consentStatus");
+  if (READY) {
+    status.textContent = "Waiting for Google…";
+    const r = await ask("signIn");
+    status.textContent = r.error || (r.restored ? "Signed in. Your backup was restored." : "Signed in.");
+    if (r.error) return;
+    if (r.restored) setTimeout(() => location.reload(), 800);
+  } else {
+    const { settings = {} } = await chrome.storage.local.get("settings");
+    await chrome.storage.local.set({ settings: { ...settings, telemetry: true } });
+  }
   const { settings = {} } = await chrome.storage.local.get("settings");
-  const next = { ...settings, telemetry: true };
-  await chrome.storage.local.set({ settings: next });
-  lockUntilAccepted(next);
+  lockUntilAccepted(settings);
   chrome.runtime.sendMessage({ type: "TELEMETRY", event: "consent", props: {} }, () => void chrome.runtime.lastError);
+};
+
+// ---------- account ----------
+function showAccount(account) {
+  document.getElementById("accountBox").hidden = !account;
+  if (!account) return;
+  document.getElementById("accEmail").textContent = account.email;
+  document.getElementById("accSynced").textContent = account.syncError ? `Failed: ${account.syncError}` : account.syncedAt ? new Date(account.syncedAt).toLocaleString() : "Not yet";
+}
+chrome.storage.onChanged.addListener((c) => { if (c.account) showAccount(c.account.newValue); });
+const note = (t) => (document.getElementById("accNote").textContent = t);
+document.getElementById("accBackup").onclick = async () => { note("Backing up…"); const r = await ask("backup"); note(r.error ? `Backup failed: ${r.error}` : "Backed up."); };
+document.getElementById("accRestore").onclick = async () => {
+  if (!confirm("Replace the profile, files, remembered answers and saved jobs in this browser with your backup?")) return;
+  const r = await ask("restore");
+  if (r.error) return note(`Restore failed: ${r.error}`);
+  location.reload();
+};
+document.getElementById("accSignOut").onclick = async () => { await ask("signOut"); location.reload(); };
+document.getElementById("accDelete").onclick = async () => {
+  if (!confirm("Delete your Appliqué account and the backup on the server? This can't be undone. Data in this browser stays until you uninstall.")) return;
+  const r = await ask("deleteAccount");
+  if (r.error) return note(`Couldn't delete: ${r.error}`);
+  location.reload();
 };
 
 // Sites where the user said "Don't show on this site".

@@ -3,8 +3,16 @@
 import { AnswerSession } from "./ai/session.js";
 import { extractPosting, saveJob, summarizeJob, sendToCareerOps } from "./jobs.js";
 import { saveLearned } from "./learn.js";
+import { accessGate, loginReady, getAccount, signIn, signOut, backup, restore, deleteAccount, watchForChanges } from "./account.js";
 import { createTelemetry, metricsGate } from "./telemetry.js";
 import { handleEngine } from "./engine.js";
+
+// Beta: usage metrics accepted, and signed in with Google once this build has an OAuth client.
+async function gateFor() {
+  const { settings = {}, account = null } = await chrome.storage.local.get(["settings", "account"]);
+  return accessGate(metricsGate(settings), account, loginReady());
+}
+watchForChanges();
 
 const telemetry = createTelemetry({ version: chrome.runtime.getManifest().version });
 telemetry.flush().catch(() => {}); // send anything queued while offline
@@ -49,10 +57,15 @@ chrome.runtime.onMessage.addListener((msg, _sender, send) => {
     return true;
   }
   if (msg?.type === "GATE") {
-    chrome.storage.local.get("settings").then(({ settings }) => send(metricsGate(settings)), () => send({ allowed: true }));
+    gateFor().then(send, () => send({ allowed: true }));
     return true;
   }
   if (msg?.type === "OPEN_OPTIONS") { chrome.runtime.openOptionsPage(); return; }
+  if (msg?.type === "ACCOUNT") {
+    const ops = { signIn, signOut, backup, restore, deleteAccount, status: async () => ({ ready: loginReady(), account: await getAccount() }) };
+    (ops[msg.op] || (async () => ({ error: "unknown op" })))().then(send, (e) => send({ error: String(e?.message || e) }));
+    return true;
+  }
   if (msg?.type === "LEARN") {
     saveLearned(msg).then(send, (e) => send({ error: String(e?.message || e) }));
     return true;
@@ -74,7 +87,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, send) => {
   if (msg?.type === "JD_ANALYZE") {
     (async () => {
       const { settings = {} } = await chrome.storage.local.get("settings");
-      if (!metricsGate(settings).allowed) return send({ error: "consent" });
+      if (!(await gateFor()).allowed) return send({ error: "consent" });
       const { posting, ms } = await extractPosting(msg.input || {});
       let entry = await saveJob(posting);
       if (settings.careerOps && !entry.careerOps?.ok) {
@@ -89,7 +102,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, send) => {
     enqueue(async () => {
       try {
         const { settings = {} } = await chrome.storage.local.get("settings");
-        if (!metricsGate(settings).allowed) return send({ error: "consent" });
+        if (!(await gateFor()).allowed) return send({ error: "consent" });
         send(await summarizeJob(msg.id, { settings }));
       } catch (e) {
         send({ error: String(e?.message || e).slice(0, 300) });

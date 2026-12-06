@@ -12,6 +12,7 @@ const copies = [
   ["telemetry/stats.mjs", "stats.mjs"],
   ["telemetry/core.mjs", "core.mjs"],
   ["telemetry/blob-handlers.mjs", "blob-handlers.mjs"],
+  ["telemetry/accounts.mjs", "accounts.mjs"],
 ];
 for (const [from, to] of copies) {
   let s = await readFile(path.join(root, from), "utf8");

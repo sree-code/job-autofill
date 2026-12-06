@@ -4,11 +4,22 @@
 <style>:root{color-scheme:light dark}body{font:15px/1.6 system-ui,sans-serif;max-width:760px;margin:32px auto;padding:0 16px}h1{font-size:24px}h2{font-size:17px;margin-top:26px}td,th{border:1px solid #8885;padding:6px 8px;text-align:left;vertical-align:top}table{border-collapse:collapse;width:100%}</style>
 </head><body>
 <h1>Appliqué: Privacy Policy</h1>
-<p>Last updated: November 30, 2026 (beta)</p>
+<p>Last updated: December 5, 2026 (beta)</p>
 <p>Appliqué is a browser extension with one purpose: filling job application forms with information you enter, so you don't type the same details on every application. To help with that, it also reads the job postings you open, so you can see what a job asks for before you apply. This policy explains what data it handles and where that data goes.</p>
 
 <h2>Data stored on your device</h2>
-<p>Your profile (name, contact details, address, links, work and education history, eligibility and optional self-identification answers), your resume and cover letter, your settings, the job postings you've opened (up to 200, with any summaries), your AI API key and the AI session memory are stored only in your browser (<code>chrome.storage.local</code>). The developer cannot access this data.</p>
+<p>Your profile (name, contact details, address, links, work and education history, eligibility and optional self-identification answers), your resume and cover letter, your settings, the job postings you've opened (up to 200, with any summaries), answers you typed or changed on application forms (with the page address), your AI API key and the AI session memory are stored in your browser (<code>chrome.storage.local</code>). Part of this is also backed up to your Appliqué account, as described next.</p>
+
+<h2>Your Appliqué account (Google sign-in) and backup</h2>
+<p>During the beta you sign in with your Google account. Appliqué asks Google only for your basic sign-in information (scopes <code>openid</code>, <code>email</code> and <code>profile</code>). From it, the server uses your Google account ID and email address to identify your account. It does not access your Gmail, contacts, Drive or any other Google data.</p>
+<p>When you are signed in, these are backed up to Appliqué's server so they follow you to another computer: your profile, resume, cover letter, remembered answers and edit history, and your saved jobs (their summaries and key facts, not the full posting text). Your settings, API keys and sign-in tokens are never backed up.</p>
+<ul>
+<li><b>Where:</b> a private storage bucket on Vercel (Vercel Blob), not accessible from the web.</li>
+<li><b>How:</b> each backup is encrypted with AES-256-GCM before it is stored, under a hashed form of your Google account ID. The server holds the key so it can return your backup to you; the developer does not open or read backups, except to fix a problem you report and ask us to look at.</li>
+<li><b>How long:</b> until you delete it. <i>Delete account and backup</i> on the options page deletes the server copy immediately and signs you out. Data in your browser stays until you uninstall the extension.</li>
+<li><b>Not linked to metrics:</b> usage metrics (below) use a random install ID and are not connected to your account or email.</li>
+</ul>
+<p>Appliqué's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
 
 <h2>Data sent to the AI provider you choose (optional)</h2>
 <p>If you turn on AI answers and add your own API key, questions the extension can't answer from your profile are sent with your profile to the provider you selected (DeepSeek or Anthropic), using your key, over HTTPS. The answers come back to your browser. The provider's own privacy policy governs that request. The developer never receives it.</p>
@@ -17,23 +28,24 @@
 <p>When a page looks like a job posting, the extension reads it on your computer and saves it in your browser. If you added an AI API key, the posting text (not your profile) is sent to your AI provider for a short summary, in the same way as above. On LinkedIn nothing is read until you click. You can turn this off, or switch it off for a single site, on the options page.</p>
 <p>If you turn on “Copy jobs to career-ops”, each posting is also sent to the career-ops capture server running on your own computer (127.0.0.1), which saves it in your career-ops folder. Nothing leaves your computer for this.</p>
 <h2>Anonymous usage metrics (required during the beta)</h2>
-<p>This is a beta release. To use it you must accept anonymous usage metrics: the first time you open the options page, the extension shows what is collected and asks you to click “Accept and continue”. Until you accept, the extension does not fill forms and sends nothing. If you don't want metrics, uninstall the extension; that stops all collection.</p>
+<p>This is a beta release. To use it you must accept anonymous usage metrics: the first time you open the options page, the extension shows what is collected and asks you to continue (with Google sign-in, “Continue with Google”). Until you accept, the extension does not fill forms and sends nothing. If you don't want metrics, uninstall the extension; that stops all collection.</p>
 <table>
 <tr><th>Sent after you accept</th><th>Never sent</th></tr>
 <tr><td>A random install ID; extension and browser version; the job site's hostname (no page path); detected framework and applicant-tracking system; number of fields found and filled; the types of fields filled (for example “email”); question labels it couldn't match, with emails and numbers masked; for job postings, how the page was recognized (signal names and a score) and how much text was read; fill, reading and AI timings; AI provider and model; error messages.</td>
-<td>Your profile values, anything typed into forms, AI answers, job posting text or summaries, API keys, resume or cover letter, full page URLs, browsing history.</td></tr>
+<td>Your name or email, your profile values, anything typed into forms, AI answers, job posting text or summaries, API keys, resume or cover letter, full page URLs, browsing history.</td></tr>
 </table>
 <p>Metrics are used only to improve fill accuracy, speed and reliability. They're stored in a private storage bucket that only the developer can access. IP addresses are not stored. A coarse country code from the hosting provider may be kept.</p>
 
 <h2>What we don't do</h2>
-<p>We don't sell or rent data. We don't use data for advertising, profiling or creditworthiness. We don't let humans read your data except as aggregate metrics you accepted. We don't share data with third parties beyond the AI provider you pick yourself.</p>
+<p>We don't sell or rent data. We don't use data for advertising, profiling or creditworthiness. We don't let humans read your data except as aggregate metrics you accepted. We don't share data with third parties beyond the AI provider you pick yourself. Service providers that process data for us: Google (sign-in) and Vercel (hosting and the encrypted backup).</p>
 <p>The use of information received from the extension complies with the Chrome Web Store User Data Policy, including the Limited Use requirements.</p>
 
 <h2>Your choices</h2>
 <ul>
 <li>Turn off AI answers, job page detection or AI summaries at any time on the options page.</li>
 <li>Stop metrics at any time by uninstalling the extension.</li>
-<li>Remove all stored data by uninstalling the extension.</li>
+<li>Delete your account and the server backup at any time with <i>Delete account and backup</i> on the options page, or ask us to through the contact below.</li>
+<li>Remove the data stored in your browser by uninstalling the extension.</li>
 <li>To have the metrics for your install deleted, open an issue with your install ID (shown in the extension's storage) at the project's GitHub page.</li>
 </ul>
 

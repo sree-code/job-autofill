@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Appliqué – Profile</title>
+  <link rel="icon" href="../icons/icon32.png">
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    body { padding: 0 16px 120px; }
+    main { max-width: 680px; margin: 0 auto; }
+
+    /* Header: the stitched patch is the one decorative moment on the page. */
+    .masthead { display: flex; align-items: center; gap: 16px; padding: 44px 4px 28px; }
+    .masthead img { width: 64px; height: 64px; filter: drop-shadow(0 6px 14px rgb(31 53 96 / .28)); }
+    .masthead h1 { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; }
+    .masthead p { margin: 4px 0 0; color: var(--label-2); font-size: 15px; }
+
+    /* Grouped inset lists, as in System Settings. */
+    .section { margin: 0 0 30px; }
+    .section > h2 { margin: 0 16px 7px; font-size: 13px; font-weight: 600; color: var(--label-2); letter-spacing: -.005em; }
+    .section > .foot { margin: 7px 16px 0; font-size: 12.5px; line-height: 1.45; color: var(--label-2); }
+    .group { background: var(--bg-2); border-radius: 12px; overflow: hidden; }
+    .row { display: flex; align-items: center; gap: 16px; min-height: 44px; padding: 0 16px; position: relative; }
+    .row + .row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: .5px solid var(--sep); }
+    .row > span { flex: 0 0 180px; font-size: 14px; }
+    .row input:not([type=checkbox]):not([type=file]), .row select { flex: 1; min-width: 0; text-align: right; }
+    .row.stack { flex-direction: column; align-items: stretch; gap: 6px; padding: 11px 16px 12px; }
+    .row.stack > span { flex: none; }
+    .row.stack textarea { text-align: left; }
+    .row .value { margin-left: auto; color: var(--label-2); font-size: 13px; text-align: right; }
+
+    /* Consent sheet */
+    #consent { margin: 0 0 30px; padding: 22px 22px 20px; background: var(--bg-2); border-radius: 16px; box-shadow: 0 0 0 .5px var(--sep), 0 18px 40px -18px rgb(0 0 0 / .22); }
+    #consent[hidden] { display: none; }
+    #consent h2 { margin: 0 0 8px; font-size: 19px; letter-spacing: -.01em; }
+    #consent p { margin: 0 0 16px; color: var(--label-2); font-size: 14px; line-height: 1.5; max-width: 60ch; }
+    #app[inert] { opacity: .35; filter: saturate(0); }
+
+    details.import { margin: 0 0 30px; }
+    details.import summary { cursor: pointer; list-style: none; color: var(--accent); font-size: 14px; font-weight: 500; padding: 0 16px 8px; }
+    details.import summary::-webkit-details-marker { display: none; }
+    details.import textarea { width: 100%; min-height: 150px; padding: 12px 14px; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    details.import .bar { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+
+    .status { font-size: 13px; color: var(--label-2); }
+    .job-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 16px; position: relative; text-decoration: none; color: inherit; }
+    .job-row + .job-row::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: .5px solid var(--sep); }
+    .job-row b { display: block; font-weight: 500; }
+    .job-row small { color: var(--label-2); font-size: 12.5px; }
+    .job-row .when { margin-left: auto; color: var(--label-2); font-size: 12.5px; white-space: nowrap; }
+    .entry { margin-bottom: 12px; }
+    .entry .row.head { justify-content: space-between; min-height: 36px; }
+    .entry .row.head b { font-weight: 600; font-size: 13px; color: var(--label-2); }
+    .row .link { margin-left: auto; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; }
+    .ai-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0 0 16px; }
+
+    /* Save bar: translucent material pinned to the bottom. */
+    .savebar { position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--material); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-top: .5px solid var(--sep); }
+    .savebar .inner { max-width: 680px; margin: 0 auto; display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
+
+    @media (max-width: 560px) {
+      .row > span { flex-basis: 120px; }
+      .masthead h1 { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header class="masthead">
+    <img src="../icons/icon128.png" alt="">
+    <div>
+      <h1>Appliqué</h1>
+      <p>Fill in your details once. They stay in this browser.</p>
+    </div>
+  </header>
+
+  <section id="consent" hidden>
+    <h2>Share usage metrics to use the beta</h2>
+    <p>Appliqué is in beta. To use it, you agree to send anonymous usage metrics: which job sites and form types it ran on, how many fields it filled, how long that took, and questions it couldn't match. Your profile, answers, API key and resume are never sent. Read the <a href="https://job-autofill-telemetry.vercel.app/privacy" target="_blank">privacy policy</a>. If you'd rather not, uninstall the extension.</p>
+    <button type="button" class="btn primary" id="consentYes">Accept and continue</button>
+  </section>
+
+  <div id="app">
+    <details class="import" id="importBox">
+      <summary>Import a profile from JSON</summary>
+      <textarea id="importJson" placeholder='{"firstName":"Ada","lastName":"Lovelace", …}' spellcheck="false"></textarea>
+      <div class="bar">
+        <button type="button" class="btn" id="importBtn">Fill form from JSON</button>
+        <span class="status" id="importStatus">This fills the fields below. Review them, then save.</span>
+      </div>
+    </details>
+
+    <form id="f"></form>
+
+    <div class="section">
+      <h2>Work experience</h2>
+      <div id="expList"></div>
+      <div class="ai-actions" style="margin-left:0"><button type="button" class="btn" id="addExp">Add a job</button></div>
+      <p class="foot">Most recent first. Job 1 fills the first work-experience block on a form, job 2 the second, and so on.</p>
+    </div>
+    <div class="section">
+      <h2>Education</h2>
+      <div id="eduList"></div>
+      <div class="ai-actions" style="margin-left:0"><button type="button" class="btn" id="addEdu">Add a school</button></div>
+    </div>
+
+    <div class="section">
+      <h2>Files</h2>
+      <div class="group">
+        <label class="row"><span>Resume</span><span class="value" id="resumeName">PDF or Word</span><input type="file" id="resume" accept=".pdf,.doc,.docx" class="file"></label>
+        <label class="row"><span>Cover letter</span><span class="value" id="coverLetterName">Optional</span><input type="file" id="coverLetter" accept=".pdf,.doc,.docx" class="file"></label>
+      </div>
+      <p class="foot">Attached to upload fields on application forms.</p>
+    </div>
+
+    <div id="settings">
+      <div class="section">
+        <h2>Filling</h2>
+        <div class="group">
+          <label class="row"><span>Fill forms automatically</span><input type="checkbox" class="switch" name="autoFill" checked></label>
+        </div>
+        <p class="foot">When on, Appliqué fills an application as soon as the form appears. It never submits anything; you always click Submit yourself.</p>
+      </div>
+
+      <div class="section">
+        <h2>Job postings</h2>
+        <div class="group">
+          <label class="row"><span>Notice job pages</span><input type="checkbox" class="switch" name="detectJobs" checked></label>
+          <label class="row"><span>Summarize postings with AI</span><input type="checkbox" class="switch" name="analyzePostings" checked></label>
+        </div>
+        <p class="foot">On a job posting, a small Appliqué tab appears at the right edge and reads the posting on this computer. Saved jobs stay in this browser. With an API key, the posting text (not your profile) is also sent to your AI provider for a short summary. On LinkedIn nothing runs until you click.</p>
+        <div id="quietBox" hidden>
+          <h2 style="margin-top:18px">Sites where Appliqué stays quiet</h2>
+          <div class="group" id="quietList"></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>career-ops</h2>
+        <div class="group">
+          <label class="row"><span>Copy jobs to career-ops</span><input type="checkbox" class="switch" name="careerOps"></label>
+          <label class="row"><span>Port</span><input name="careerOpsPort" type="number" placeholder="7788"></label>
+          <label class="row"><span>Capture token</span><input name="careerOpsToken" type="password" autocomplete="off" placeholder="From data/.capture-token"></label>
+        </div>
+        <p class="foot">Sends each posting to your career-ops folder through its local capture server (<code>node capture-server.mjs</code>), which adds it to <code>jds/</code> and a Pending row in <code>data/pipeline.md</code>. Nothing is committed, pushed or evaluated. Only this computer (127.0.0.1) is contacted.</p>
+      </div>
+
+      <div class="section">
+        <h2>AI answers</h2>
+        <div class="group">
+          <label class="row"><span>Answer unknown questions</span><input type="checkbox" class="switch" name="aiEnabled" checked></label>
+          <label class="row"><span>Provider</span><select name="provider"><option value="deepseek">DeepSeek</option><option value="anthropic">Anthropic (Claude)</option></select></label>
+          <label class="row"><span>API key</span><input name="apiKey" type="password" autocomplete="off" placeholder="sk-…"></label>
+          <label class="row"><span>Reasoning (DeepSeek)</span><select name="reasoning"><option value="low">Fast</option><option value="off">Off (fastest)</option><option value="high">High (slower)</option></select></label>
+        </div>
+        <p class="foot">Questions your profile doesn't cover are sent with your profile to the provider you pick, using your own key. The key stays in this browser.</p>
+      </div>
+
+      <div class="section">
+        <h2>Advanced</h2>
+        <div class="group">
+          <label class="row"><span>Model</span><input name="model" placeholder="deepseek-flash"></label>
+          <label class="row"><span>Context limit (tokens)</span><input name="contextLimit" type="number" placeholder="120000"></label>
+          <label class="row"><span>API base URL</span><input name="baseURL" placeholder="https://api.deepseek.com"></label>
+        </div>
+        <p class="foot" id="aiStatus"></p>
+        <div class="ai-actions">
+          <button type="button" class="btn" id="resetAI">Start a new AI session</button>
+          <button type="button" class="btn destructive" id="wipeAI">Clear AI memory</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Remembered answers</h2>
+      <div class="group" id="memList"><div class="row"><span class="value" style="margin-left:0">Nothing yet. Answers you type or change on application forms show up here.</span></div></div>
+      <p class="foot">When you type an answer Appliqué didn't have, or change one it filled, the answer is remembered and used on the next application. A change to a field filled from your profile also updates your profile.</p>
+      <div id="editBox" hidden>
+        <h2 style="margin-top:18px">Recent changes</h2>
+        <div class="group" id="editList"></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>Saved jobs</h2>
+      <div class="group" id="jobsList"><div class="row"><span class="value" style="margin-left:0">No jobs yet.</span></div></div>
+      <div class="ai-actions"><button type="button" class="btn destructive" id="clearJobs" hidden>Clear saved jobs</button></div>
+    </div>
+
+    <div class="section">
+      <h2>Usage metrics</h2>
+      <div class="group"><div class="row"><span>Sharing</span><span class="value">Required during the beta</span></div></div>
+      <p class="foot">Sent: a random install ID, extension and browser version, the job site's hostname (no page path), the detected form framework, how many fields were found and filled, the kinds of fields filled (for example “email”), questions it couldn't match, how a job page was recognized and how much text was read, timings, the AI provider and model, and error messages. Never sent: your profile, what's typed into forms, AI answers, posting text or summaries, API keys, your resume or full page addresses.</p>
+    </div>
+    <div class="savebar"><div class="inner">
+      <span class="status" id="status" role="status"></span>
+      <button id="save" class="btn primary">Save</button>
+    </div></div>
+  </div>
+</main>
+<script type="module" src="options.js"></script>
+</body>
+</html>

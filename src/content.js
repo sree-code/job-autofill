@@ -190,7 +190,7 @@
       if (trigger !== "auto" || !gateNoticeShown) {
         gateNoticeShown = true;
         if (panel()?.isMounted()) panel().update({ phase: "consent" });
-        else toast("Accept the beta terms to start", "Open Appliqué's profile page and accept usage metrics.");
+        else toast("Finish setting up Appliqué", "Open Appliqué's settings to sign in and accept the beta terms.");
         if (trigger !== "auto") try { chrome.runtime.sendMessage({ type: "OPEN_OPTIONS" }); } catch {}
       }
       return { filled: [], skipped: [], needsConsent: true };

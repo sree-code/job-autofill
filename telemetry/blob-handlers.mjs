@@ -57,6 +57,7 @@ export function makeHandlers(blob, { adminKey = process.env.ADMIN_KEY } = {}) {
       const url = new URL(req.url, "http://x");
       if (!adminKey || url.searchParams.get("key") !== adminKey) return send(res, 401, { error: "unauthorized" });
       const stats = aggregate(await loadEvents(blob));
+      stats.totals.accounts = (await blob.list({ prefix: "accounts/", limit: 1000 }).catch(() => ({ blobs: [] }))).blobs.length;
       if (url.searchParams.get("format") === "json") return send(res, 200, stats);
       return send(res, 200, dashboard(stats), "text/html; charset=utf-8");
     },
