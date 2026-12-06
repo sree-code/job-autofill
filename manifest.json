@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Appliqué: Job Application Autofill",
-  "version": "0.7.4",
+  "version": "0.7.5",
   "description": "Fill job applications from a profile that stays in your browser. Works on Workday, Greenhouse, Lever, Ashby and more.",
   "permissions": [
     "storage",

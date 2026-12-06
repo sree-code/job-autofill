@@ -70,42 +70,38 @@ try {
   const page = await browser.newPage();
   await page.setViewport({ width: 1100, height: 900 });
   page.on("pageerror", (e) => console.log("pageerror:", e.message)); page.on("console", (m) => m.type() === "error" && console.log("console:", m.text()));
+  const state = () => page.evaluate(() => ({ keys: document.querySelectorAll("#keys input").length, edit: document.getElementById("editStatus")?.textContent, scores: document.getElementById("scores")?.textContent, letter: document.getElementById("letterStatus")?.textContent, preview: document.getElementById("previewStatus")?.textContent, save: document.getElementById("saveStatus")?.textContent }));
+  const wait = (label, fn, timeout = 15000) => page.waitForFunction(fn, { timeout }).catch(async (e) => { throw new Error(`${label}: ${e.message} ${JSON.stringify(await state())}`); });
+  const click = async (sel) => { await page.$eval(sel, (e) => e.scrollIntoView({ block: "center" })); await page.click(sel); };
   await page.goto(`chrome-extension://${id}/src/tailor.html#job1`, { waitUntil: "domcontentloaded" });
-  await sleep(4000);
-  console.log("DEBUG", await page.evaluate(async () => {
-    const m = await import(chrome.runtime.getURL("src/tailor-files.js"));
-    const { resume } = await chrome.storage.local.get("resume");
-    const bytes = new Uint8Array(await (await fetch(resume.dataUrl)).arrayBuffer());
-    const t0 = performance.now();
-    const race = await Promise.race([m.pdfLayout(bytes).then((l) => `layout ok ${l.lines.length} lines in ${Math.round(performance.now() - t0)}ms`), new Promise((r) => setTimeout(() => r("layout timeout 6s"), 6000))]);
-    return [race, document.getElementById("editStatus").textContent, document.getElementById("keys").children.length];
-  }));
-  await page.waitForFunction(() => document.querySelectorAll("#keys input").length === 2);
-  await page.click("#suggest");
-  await page.waitForFunction(() => /suggestions|No changes/.test(document.getElementById("editStatus").textContent), { timeout: 15000 });
+  await wait("keys", () => document.querySelectorAll("#keys input").length === 2);
+  await click("#suggest");
+  await wait("edits", () => !/^(|Asking your AI provider…)$/.test(document.getElementById("editStatus").textContent), 20000);
+  const editStatus = await page.$eval("#editStatus", (e) => e.textContent);
+  assert.match(editStatus, /suggestions/, `edit step said: ${editStatus}`);
   const cards = await page.$$eval(".edit", (els) => els.map((e) => ({ on: e.querySelector("input").checked, problem: e.querySelector(".problem").textContent })));
   assert.equal(cards.length, 2);
   assert.deepEqual([cards[0].on, cards[0].problem], [true, ""], "the faithful edit passes and is on");
   assert.equal(cards[1].on, false, "the edit that invents Terraform is off");
   assert.match(cards[1].problem, /adds Terraform, which isn't in your resume/);
-  await page.waitForFunction(() => document.querySelectorAll(".score").length === 2);
+  await wait("scores", () => document.querySelectorAll(".score").length === 2);
   assert.match(await page.$eval(".score.after b", (e) => e.textContent), /^\d+%$/);
 
-  await page.click("#write");
-  await page.waitForFunction(() => !document.getElementById("letterBox").hidden, { timeout: 15000 });
+  await click("#write");
+  await wait("letter", () => !document.getElementById("letterBox").hidden, 15000);
   assert.match(await page.$eval("#letterProblems", (e) => e.textContent), /Passed the fact check/);
 
-  await page.click("#previewBtn");
-  await page.waitForFunction(() => document.querySelectorAll("#preview canvas").length >= 1, { timeout: 15000 });
+  await click("#previewBtn");
+  await wait("preview", () => document.querySelectorAll("#preview canvas").length >= 1, 15000);
   if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, "tailor.png"), fullPage: true });
   await page.click("#use");
-  await page.waitForFunction(() => /^Saved/.test(document.getElementById("saveStatus").textContent), { timeout: 15000 });
+  await wait("save", () => /^Saved/.test(document.getElementById("saveStatus").textContent), 15000);
 
   const job = await worker.evaluate(() => chrome.storage.local.get("jobs").then((r) => r.jobs.job1));
   assert.equal(job.tailored.resume.name, "Ada Lovelace - Resume - Northwind Labs.pdf");
   const tailoredPdf = Buffer.from(job.tailored.resume.dataUrl.split(",")[1], "base64");
   const after = await pdfText(new Uint8Array(tailoredPdf));
-  assert.match(after, /Built RESTful APIs in Java for the billing platform on Kafka, cutting latency by 35%/, "accepted line written");
+  assert.match(after, /• Built RESTful APIs in Java for the billing platform on Kafka, cutting latency by 35%/, "accepted line written, bullet kept");
   assert.match(after, /Ran event pipelines on Kafka and Kubernetes/, "untouched line kept");
   assert.match(after, /Mentored four engineers and led code reviews/, "the blocked edit wasn't applied");
   assert.match(after, /Austin, TX · Mar 2021 - Present/, "title/date line kept");

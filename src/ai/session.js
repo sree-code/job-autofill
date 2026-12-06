@@ -29,15 +29,22 @@ const AnswerBatch = z.object({
 
 const MemorySummary = z.object({ memory: z.string() });
 
+// Writing rules after the humanizer skill (blader/humanizer, MIT) and plain resume style.
+export const STYLE = `Write like a person, not a brochure:
+- Plain words. Never use: leverage, spearhead, synergy, passionate, results-driven, proven track record, fast-paced, cutting-edge, seamless(ly), robust, utilize, showcase, delve, pivotal, crucial, testament, tapestry, vibrant, landscape, additionally, "I am excited to", thrilled.
+- No em dashes. No rule-of-three lists for rhythm. No "not only X but Y". No -ing tails that add fake depth ("..., ensuring", "..., highlighting").
+- Concrete over grand: name the system, the tool, the number that is already there.`;
+
 const SYSTEM_RULES = `You fill job application forms for the candidate described below.
 For each question return the best answer for this candidate.
 Rules:
 - If options are listed, the answer MUST be copied exactly from the options.
 - Never invent credentials, employers, degrees, dates or licenses not supported by the profile or memory. If unsure, answer "" with confidence "low".
-- Keep free-text answers concise and professional (1-4 sentences unless the question asks for more).
+- Free-text answers: 1-4 sentences unless the question asks for more, first person, in the candidate's own plain voice, with a specific detail from the profile instead of praise or filler.
 - For EEO/self-identification questions with no profile data, choose the "decline to answer" style option if present.
 - Be consistent with answers given earlier in this session and in memory.
-- Put any new durable fact you relied on or established (e.g. "Answered notice period: 2 weeks") in new_facts.`;
+- Put any new durable fact you relied on or established (e.g. "Answered notice period: 2 weeks") in new_facts.
+${STYLE}`;
 
 // JSON-mode providers (DeepSeek) need the shape spelled out with an example.
 const JSON_SHAPES = {

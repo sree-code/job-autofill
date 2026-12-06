@@ -51,7 +51,9 @@ export async function pdfLayout(bytes) {
       let parts = row.parts, bullet = false;
       if (BULLETS.has(parts[0].s.trim()) && parts.length > 1) { bullet = true; parts = parts.slice(1); }
       const glued = parts[0].s.trim()[0];
-      if (!bullet && BULLETS.has(glued) && parts[0].s.trim().length > 2 && parts[0].s.trim()[1] === " ") bullet = true;
+      // A bullet glyph inside the same text run is erased with the line, so keep it to redraw.
+      let lead = "";
+      if (!bullet && BULLETS.has(glued) && parts[0].s.trim().length > 2 && parts[0].s.trim()[1] === " ") { bullet = true; lead = `${glued} `; }
       // Text of the row. A wide gap (a right-aligned date) marks a "split" row:
       // a title/date line, never merged with others and never edited.
       let text = "", end = null, split = false;
@@ -74,7 +76,7 @@ export async function pdfLayout(bytes) {
         && Math.abs(r.x0 - cur.rows[0].x0) < 3 && prev.y - r.y < r.h * 1.7
         && !/[.:!?]$/.test(cur.text) && Math.abs(r.h - prev.h) < 0.6;
       if (continues) { cur.text += ` ${text}`; cur.rows.push(r); continue; }
-      cur = { i: lines.length, text, page: n, bullet, split: r.split, rows: [r] };
+      cur = { i: lines.length, text, page: n, bullet, lead, split: r.split, rows: [r] };
       lines.push(cur);
     }
   }
@@ -119,7 +121,7 @@ export async function applyPdfEdits(bytes, layout, edits) {
     const page = pages[line.page - 1];
     const first = line.rows[0];
     const font = await embed(standardFont(first.font));
-    const text = safeText(font, e.revised.replace(/\s+/g, " ").trim());
+    const text = safeText(font, `${line.lead || ""}${e.revised.replace(/\s+/g, " ").trim()}`);
     const edge = Math.max(right.get(line.page) || 0, ...line.rows.map((r) => r.x1));
     const widths = line.rows.map((r) => edge - r.x0);
     let size = first.h, rows = null;

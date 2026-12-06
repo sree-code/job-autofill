@@ -53,7 +53,7 @@ async function updateScores() {
   const after = extra ? await send({ type: "ENGINE", op: "keywordMatch", posting: job.posting?.description || "", resume: `${resumeText}\n${extra}`, keywords: job.summary?.keywords || [] }) : null;
   $("#scores").replaceChildren(
     h("div", { class: "score" }, h("b", {}, `${m.percent}%`), h("span", {}, "keyword match now")),
-    after && h("div", { class: "score after" }, h("b", {}, `${after.percent}%`), h("span", {}, "with the changes you accepted")));
+    ...(after?.percent == null ? [] : [h("div", { class: "score after" }, h("b", {}, `${after.percent}%`), h("span", {}, "with the changes you accepted"))]));
 }
 
 // ---------- resume edits ----------
@@ -70,6 +70,7 @@ $("#suggest").onclick = async () => {
   $("#editStatus").textContent = edits.length ? `${edits.length} suggestions, ${passed} passed the fact check.` : "No changes needed: your lines already cover what they can.";
   renderEdits();
   invalidate();
+  updateScores();
 };
 
 function renderEdits() {
