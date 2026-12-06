@@ -224,6 +224,7 @@
             </div>
             <div data-view="posting" hidden>
               <button class="secondary" data-act="summarize" hidden>Summarize this job</button>
+              <button class="secondary" data-act="tailor" hidden>Tailor resume &amp; cover letter</button>
               <p class="fine p-fine"></p>
             </div>
           </footer>
@@ -233,11 +234,12 @@
     els = { panel: $(".panel"), tab: $(".tab"), tabIcon: $(".tab-icon"), count: $(".count"), title: $(".job .title"), org: $(".job .org"), chips: $(".job .chips"), job: $(".job"), match: $(".match"), matchFill: $(".match .fill"), matchPct: $(".match .pct"), matchWhy: $(".match .why"),
       seg: $(".seg"), seam: $(".seam"), bar: $(".seam i"), headline: $(".status .headline"), sub: $(".status .sub"), fill: $("[data-act=fill]"), next: $("[data-act=next]"),
       list: $(".list"), views: [...root.querySelectorAll("[data-view]")], pHead: $(".p-headline"), pSub: $(".p-sub"), pFine: $(".p-fine"), summarize: $("[data-act=summarize]"),
-      pLoader: $(".pstatus .ldr"), formFine: $(".form-fine") };
+      pLoader: $(".pstatus .ldr"), tailor: $("[data-act=tailor]"), formFine: $(".form-fine") };
     $("[data-act=collapse]").addEventListener("click", () => setCollapsed(true));
     els.tab.addEventListener("click", () => setCollapsed(false));
     els.fill.addEventListener("click", () => (state.phase === "consent" ? handlers.openOptions?.() : handlers.fill?.()));
     els.next.addEventListener("click", () => handlers.next?.());
+    els.tailor.addEventListener("click", () => handlers.tailor?.());
     els.summarize.addEventListener("click", () => (state.posting?.phase === "consent" ? handlers.openOptions?.() : handlers.summarize?.()));
     els.pFine.addEventListener("click", (e) => { const act = e.target.closest("[data-act]")?.dataset.act; if (act === "options") handlers.openOptions?.(); if (act === "quiet") handlers.quiet?.(); if (act === "jobs") handlers.jobs?.(); });
     for (const b of root.querySelectorAll("[data-view-btn]")) b.addEventListener("click", () => update({ view: b.dataset.viewBtn }));
@@ -442,6 +444,8 @@
 
     // Footer
     const manual = phase === "manual" || phase === "consent";
+    els.tailor.hidden = !(phase === "done" || phase === "read") || !ps.entry;
+    els.tailor.textContent = ps.entry?.tailored ? "Tailored · review again" : "Tailor resume & cover letter";
     els.summarize.hidden = !(manual || (phase === "read" && ps.canSummarize));
     els.summarize.textContent = phase === "consent" ? "Open Appliqué settings" : phase === "manual" ? "Read this job" : "Summarize with AI";
     const co = ps.entry?.careerOps;

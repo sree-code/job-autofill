@@ -7,6 +7,9 @@ copyFileSync("engine/pkg/applique_core_bg.wasm", "dist/engine/applique_core_bg.w
 mkdirSync("dist/pdf", { recursive: true });
 for (const f of ["pdf.min.mjs", "pdf.worker.min.mjs"]) copyFileSync(`node_modules/pdfjs-dist/build/${f}`, `dist/pdf/${f}`);
 copyFileSync("node_modules/pdfjs-dist/LICENSE", "dist/pdf/LICENSE");
+// pdf-lib (MIT) for writing the tailored resume and cover letter PDFs.
+copyFileSync("node_modules/pdf-lib/dist/pdf-lib.esm.min.js", "dist/pdf/pdf-lib.esm.min.js");
+copyFileSync("node_modules/pdf-lib/LICENSE.md", "dist/pdf/LICENSE-pdf-lib.md");
 // Service worker: bundles the Anthropic SDK + zod.
 await build({ entryPoints: ["src/background.js"], bundle: true, format: "esm", platform: "browser", target: "chrome120", outfile: "dist/background.js", logLevel: "info" });
 // Same AI session for local test pages (exposes globalThis.JafAI).

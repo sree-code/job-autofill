@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tailor – Appliqué</title>
+  <link rel="icon" href="../icons/icon32.png">
+  <link rel="stylesheet" href="ui.css">
+  <style>
+    :root { --label-2: rgb(60 60 67 / .76); --ok: #1F7A3D; --warn: #B4501E; }
+    @media (prefers-color-scheme: dark) { :root { --label-2: rgb(235 235 245 / .68); --ok: #5BD08A; --warn: #FF9F6B; } }
+    ::selection { background: color-mix(in srgb, var(--thread) 35%, transparent); }
+    input, textarea { caret-color: var(--accent); }
+    input::placeholder, textarea::placeholder { color: var(--label-2); }
+    body { padding: 0 20px 120px; font-variant-numeric: tabular-nums; }
+    main { max-width: 860px; margin: 0 auto; }
+    header.top { display: flex; align-items: center; gap: 14px; padding: 28px 0 8px; }
+    header.top img { width: 40px; height: 40px; }
+    header.top h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; line-height: 1.2; }
+    header.top p { margin: 2px 0 0; color: var(--label-2); }
+    .scores { display: flex; gap: 28px; margin: 18px 0 26px; flex-wrap: wrap; }
+    .score b { display: block; font-size: 26px; letter-spacing: -.02em; }
+    .score span { color: var(--label-2); font-size: 12.5px; }
+    .score.after b { color: var(--ok); }
+    section { margin: 0 0 30px; }
+    section > h2 { margin: 0 0 6px 2px; font-size: 13px; font-weight: 600; color: var(--label-2); }
+    section > p.hint { margin: 0 0 10px 2px; color: var(--label-2); font-size: 13px; max-width: 70ch; line-height: 1.5; }
+    .card { background: var(--bg-2); border-radius: 12px; box-shadow: 0 0 0 .5px var(--sep); padding: 14px 16px; }
+    .keys { display: flex; flex-wrap: wrap; gap: 8px; }
+    .keys label { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--label-3); cursor: pointer; font-size: 13px; }
+    .keys label:has(input:checked) { box-shadow: inset 0 0 0 1.5px var(--thread); background: color-mix(in srgb, var(--thread) 14%, transparent); }
+    .keys input { margin: 0; accent-color: var(--accent); }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+    .status { color: var(--label-2); font-size: 13px; }
+    .edit { display: grid; grid-template-columns: 22px 1fr; gap: 6px 12px; padding: 14px 16px; position: relative; }
+    .edit + .edit { border-top: .5px solid var(--sep); }
+    .edit input[type=checkbox] { margin: 3px 0 0; accent-color: var(--accent); width: 16px; height: 16px; }
+    .edit .was { color: var(--label-2); font-size: 13px; line-height: 1.45; text-decoration: line-through; text-decoration-color: var(--label-3); }
+    .edit textarea { min-height: 54px; font-size: 13.5px; }
+    .edit .meta { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
+    .chip { padding: 3px 9px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 11%, transparent); color: var(--accent); font-size: 12px; }
+    .problem { color: var(--warn); font-size: 12.5px; grid-column: 2; }
+    .passed { color: var(--ok); font-size: 12px; }
+    textarea.letter { min-height: 320px; font-size: 14px; line-height: 1.55; }
+    .preview { display: grid; gap: 14px; margin-top: 12px; }
+    .preview canvas { width: 100%; height: auto; border-radius: 8px; box-shadow: 0 0 0 .5px var(--sep), 0 6px 20px rgb(0 0 0 / .08); background: #fff; }
+    .bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 20px; background: var(--material); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-top: .5px solid var(--sep); }
+    .bar .inner { max-width: 860px; margin: 0 auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .bar .inner .status { margin-right: auto; }
+    .btn[disabled] { opacity: .45; cursor: default; }
+    .empty { color: var(--label-2); padding: 40px 0; text-align: center; }
+  </style>
+</head>
+<body>
+<main>
+  <header class="top"><img src="../icons/icon128.png" alt=""><div><h1 id="title">Tailor</h1><p id="sub"></p></div></header>
+  <div class="scores" id="scores"></div>
+
+  <section id="keysSec" hidden>
+    <h2>Keywords this job wants that your resume doesn't show</h2>
+    <p class="hint">Tick only the ones you've really used. Appliqué adds those where your resume's own work supports them, and never adds the rest.</p>
+    <div class="keys" id="keys"></div>
+  </section>
+
+  <section>
+    <h2>Resume changes</h2>
+    <p class="hint" id="resumeHint">Suggested rewordings of your own lines. Your file keeps its layout: only the lines you accept are replaced, in the same place, size and font style.</p>
+    <div class="actions"><button class="btn primary" id="suggest">Suggest changes</button><span class="status" id="editStatus"></span></div>
+    <div class="card" id="edits" hidden style="padding:0;margin-top:12px"></div>
+  </section>
+
+  <section>
+    <h2>Cover letter</h2>
+    <p class="hint">Written from your resume for this job. Edit it freely; it's checked again as you type.</p>
+    <div class="actions"><button class="btn primary" id="write">Write cover letter</button><span class="status" id="letterStatus"></span></div>
+    <div id="letterBox" hidden style="margin-top:12px"><textarea class="letter" id="letter" aria-label="Cover letter"></textarea><div id="letterProblems"></div></div>
+  </section>
+
+  <section>
+    <h2>Preview</h2>
+    <div class="actions"><button class="btn" id="previewBtn">Preview tailored resume</button><span class="status" id="previewStatus"></span></div>
+    <div class="preview" id="preview"></div>
+  </section>
+</main>
+<div class="bar"><div class="inner">
+  <span class="status" id="saveStatus" role="status">Nothing is used until you choose to.</span>
+  <button class="btn" id="dlResume" disabled>Download resume</button>
+  <button class="btn" id="dlLetter" disabled>Download cover letter</button>
+  <button class="btn primary" id="use" disabled>Use for this job's application</button>
+</div></div>
+<script type="module" src="tailor-page.js"></script>
+</body>
+</html>

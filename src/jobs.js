@@ -284,3 +284,38 @@ export async function sendToCareerOps(id, { settings, fetchImpl = fetch } = {}) 
   await patchJob(id, { careerOps: { ...result, at: new Date().toISOString() } });
   return result;
 }
+
+/** The user approved tailored files for a job: keep them on the job (latest 20 jobs keep their files). */
+export function saveTailored(id, tailored) {
+  return serial(async () => {
+    const jobs = await loadJobs();
+    if (!jobs[id]) return null;
+    jobs[id] = { ...jobs[id], tailored: { ...tailored, at: new Date().toISOString() }, updatedAt: new Date().toISOString() };
+    const withFiles = Object.values(jobs).filter((j) => j.tailored?.resume || j.tailored?.coverLetterFile).sort((a, b) => (a.tailored.at < b.tailored.at ? 1 : -1));
+    for (const j of withFiles.slice(20)) jobs[j.id] = { ...j, tailored: { ...j.tailored, resume: null, coverLetterFile: null } };
+    await storage.set(JOBS_KEY, jobs);
+    return jobs[id];
+  });
+}
+
+/**
+ * Tailored files for the application on this page: the job (approved in the last
+ * 14 days) whose company matches the page's company or address.
+ */
+export async function tailoredFor({ company = "", host = "", title = "" }) {
+  const jobs = Object.values(await loadJobs()).filter((j) => j.tailored && Date.now() - Date.parse(j.tailored.at) < 14 * 864e5);
+  const norm = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+  const c = norm(company), h = norm(host), t = norm(title);
+  const hit = jobs
+    .map((j) => {
+      const jc = norm(j.posting?.company);
+      let score = 0;
+      if (jc && (jc === c || (c && (c.includes(jc) || jc.includes(c))))) score += 2;
+      if (jc && jc.length > 3 && h.includes(jc)) score += 2;
+      if (t && norm(j.posting?.title) === t) score += 1;
+      return { j, score };
+    })
+    .filter((x) => x.score >= 2)
+    .sort((a, b) => b.score - a.score || (a.j.tailored.at < b.j.tailored.at ? 1 : -1))[0];
+  return hit ? { id: hit.j.id, title: hit.j.posting?.title, ...hit.j.tailored } : null;
+}

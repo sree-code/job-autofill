@@ -28,7 +28,9 @@ export function backupPayload(store) {
   if (data.jobs) {
     data.jobs = Object.fromEntries(Object.entries(data.jobs).map(([id, j]) => {
       const { description, sections, ...posting } = j.posting || {};
-      return [id, { ...j, posting }];
+      // Tailored PDFs stay in this browser (they're regenerated from the resume); the letter text is kept.
+      const tailored = j.tailored ? { ...j.tailored, resume: null, coverLetterFile: null } : j.tailored;
+      return [id, { ...j, posting, tailored }];
     }));
   }
   return data;

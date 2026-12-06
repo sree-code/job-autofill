@@ -8,6 +8,7 @@
 //! keyword primitives ported from career-ops; Phase 1 adds `jd`, which reads
 //! a job posting into clean fields.
 
+pub mod gates;
 pub mod jd;
 pub mod keywords;
 pub mod resume;
@@ -22,6 +23,6 @@ pub fn info() -> serde_json::Value {
     serde_json::json!({
         "name": env!("CARGO_PKG_NAME"),
         "version": env!("CARGO_PKG_VERSION"),
-        "modules": ["keywords", "jd", "resume", "skills"],
+        "modules": ["keywords", "jd", "resume", "skills", "gates"],
     })
 }

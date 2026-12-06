@@ -168,6 +168,7 @@ function renderDetail(j) {
     h("div", { class: "actions" },
       stageSel,
       j.url && h("a", { class: "btn", href: j.url, target: "_blank", rel: "noopener" }, j.kind === "application" ? "Open application" : "Open posting"),
+      j.kind !== "application" && h("a", { class: "btn", href: `tailor.html#${encodeURIComponent(j.id)}`, target: "_blank" }, j.tailored ? "Tailored · review" : "Tailor resume & letter"),
       appUrl && h("a", { class: "btn", href: appUrl, target: "_blank", rel: "noopener" }, "Open application"),
       h("span", { class: "quiet" },
         stageOf(j) !== "archived" && h("button", { class: "linkish", type: "button", onclick: () => send({ type: "JOB_UPDATE", id: j.id, patch: { status: "archived" } }) }, "Archive"),

@@ -251,7 +251,10 @@
   async function runFill(useAI, t0) {
     {
       const { profile = {}, resume, coverLetter, settings = {}, learned = {} } = await getData();
-      const files = { resume, coverLetter };
+      // Tailored files approved for this company's job win over the defaults.
+      const info = jobInfo();
+      const tailored = await message({ type: "GET_TAILORED", company: info.company, host: location.hostname, title: info.title });
+      const files = { resume: tailored?.resume || resume, coverLetter: tailored?.coverLetterFile || coverLetter, coverLetterText: tailored?.coverLetter || "" };
       const fw = (await bridge("detect")) || { primary: "unknown" };
       const adapter = adapters.adapterFor();
       const report = { framework: fw.primary, versions: fw.versions, adapter: adapter?.name || null, fields: 0, filled: [], skipped: [], failures: [], ai: null, items: [] };
@@ -327,7 +330,8 @@
           continue;
         }
         const key = adapters.keyFromAdapter(adapter, el) || matcher.classify(el);
-        const val = key ? valueFor(key, profile, files) : null;
+        let val = key ? valueFor(key, profile, files) : null;
+        if ((key === "coverLetter" || key === "resume") && kind !== "file") val = key === "coverLetter" ? files.coverLetterText || null : null; // a text box wants text, not a file
         if (key && val != null && val !== "") {
           let ok = false;
           try { ok = await writeDom(el, kind, val, fw); } catch (e) { console.warn("[job-autofill]", key, e); }
@@ -373,11 +377,14 @@
         report.skipped.push(...unknown.map((q) => q.label));
       }
 
+      if (tailored && (report.filled.includes("resume") || report.filled.includes("coverLetter"))) {
+        report.tailoredNote = `Used your tailored ${[tailored.resume && "resume", (tailored.coverLetterFile || tailored.coverLetter) && "cover letter"].filter(Boolean).join(" and ")} for ${tailored.title || "this job"}.`;
+      }
       report.ms = Math.round(performance.now() - t0);
       // Required questions first in each group.
       report.items.sort((a, b) => (b.required ? 1 : 0) - (a.required ? 1 : 0));
       if (panel()?.isMounted()) {
-        panel().update({ phase: "done", items: report.items, nextLabel: nextButton()?.label, error: report.ai?.error ? "AI answers were unavailable." : null });
+        panel().update({ phase: "done", items: report.items, nextLabel: nextButton()?.label, error: report.ai?.error ? "AI answers were unavailable." : null, ...(report.tailoredNote ? { learnedNote: report.tailoredNote } : {}) });
       } else {
         const n = report.filled.length, left = report.items.filter((i) => i.status === "empty").length;
         toast(n ? `Filled ${n} field${n === 1 ? "" : "s"}` : "Nothing to fill on this page",
@@ -469,6 +476,7 @@
     },
     quiet: () => quietHere(),
     jobs: () => message({ type: "OPEN_JOBS", id: NS.panel.state().posting?.entry?.id }),
+    tailor: () => message({ type: "OPEN_TAILOR", id: NS.panel.state().posting?.entry?.id }),
   };
 
   function maybeShowPanel() {

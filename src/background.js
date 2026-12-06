@@ -1,7 +1,8 @@
 // Service worker: keyboard shortcut, AI answering, job postings (Rust engine +
 // optional AI summary + optional career-ops copy) for the content scripts.
 import { AnswerSession } from "./ai/session.js";
-import { extractPosting, saveJob, summarizeJob, sendToCareerOps, recordFill, markApplied, updateJob, removeJob, matchJob } from "./jobs.js";
+import { extractPosting, saveJob, summarizeJob, sendToCareerOps, recordFill, markApplied, updateJob, removeJob, matchJob, saveTailored, tailoredFor } from "./jobs.js";
+import { suggestEdits, writeLetter, recheck } from "./tailor.js";
 import { saveLearned } from "./learn.js";
 import { accessGate, loginReady, getAccount, signIn, signOut, backup, restore, deleteAccount, watchForChanges } from "./account.js";
 import { createTelemetry, metricsGate } from "./telemetry.js";
@@ -86,6 +87,21 @@ chrome.runtime.onMessage.addListener((msg, _sender, send) => {
     })().catch(() => send({ applied: false }));
     return true;
   }
+  // ---------- tailoring (src/tailor.html) ----------
+  if (msg?.type === "TAILOR_EDITS" || msg?.type === "TAILOR_LETTER") {
+    enqueue(async () => {
+      try {
+        const { settings = {} } = await chrome.storage.local.get("settings");
+        if (!(await gateFor()).allowed) return send({ error: "Finish setting up Appliqué first." });
+        send(msg.type === "TAILOR_EDITS" ? await suggestEdits(msg.id, { lines: msg.lines, confirmed: msg.confirmed, settings }) : await writeLetter(msg.id, { confirmed: msg.confirmed, settings }));
+      } catch (e) { send({ error: String(e?.message || e).slice(0, 300) }); }
+    });
+    return true;
+  }
+  if (msg?.type === "TAILOR_CHECK") { recheck(msg).then(send, (e) => send({ error: String(e?.message || e) })); return true; }
+  if (msg?.type === "TAILOR_SAVE") { saveTailored(msg.id, msg.tailored).then(send, (e) => send({ error: String(e?.message || e) })); return true; }
+  if (msg?.type === "GET_TAILORED") { tailoredFor(msg).then(send, () => send(null)); return true; }
+  if (msg?.type === "OPEN_TAILOR") { chrome.tabs.create({ url: chrome.runtime.getURL(`src/tailor.html#${encodeURIComponent(msg.id || "")}`) }); return; }
   if (msg?.type === "JOB_UPDATE") { updateJob(msg.id, msg.patch).then(send, (e) => send({ error: String(e?.message || e) })); return true; }
   if (msg?.type === "JOB_REMOVE") { removeJob(msg.id).then(send, (e) => send({ error: String(e?.message || e) })); return true; }
   if (msg?.type === "OPEN_JOBS") { chrome.tabs.create({ url: chrome.runtime.getURL(`src/jobs.html${msg.id ? `#${encodeURIComponent(msg.id)}` : ""}`) }); return; }
