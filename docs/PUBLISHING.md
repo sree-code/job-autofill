@@ -9,6 +9,8 @@ Checked against Google's documentation on 2026-12-05:
 **Steps marked YOU** happen in your own Google accounts. Claude doesn't create accounts or credentials.
 **Steps marked CLAUDE** are run from this repo once you send what the previous step produced.
 
+**Status (2026-12-05):** steps 1–5 done. Store item `idblfedbdijgdolfgobcenebhdclopae`; Google Cloud project `applique`, OAuth client `540989721812-vhtj22bquok56dbpive77daeqibp634j.apps.googleusercontent.com` (Chrome Extension), app in Testing with one test user; `GOOGLE_CLIENT_ID` and `ACCOUNT_KEY` set on Vercel. Left: test sign-in, then step 6. Before inviting testers, either add them as test users (up to 100) or **Publish app** on the Audience page (no verification needed for openid/email/profile).
+
 Already done: the extension (0.7.0), the store zip (`npm run package` → `store/job-autofill-<version>.zip`), screenshots (`store/screenshots/`), listing text and privacy answers (`store/LISTING.md`), and these pages:
 
 | Page | URL |

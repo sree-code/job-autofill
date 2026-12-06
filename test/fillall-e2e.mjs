@@ -25,6 +25,7 @@ try {
   const sw = await browser.waitForTarget((t) => t.type() === "service_worker" && t.url().endsWith("/dist/background.js"), { timeout: 15000 });
   const worker = await sw.worker();
   await worker.evaluate(() => chrome.storage.local.set({
+    account: { email: "tester@example.com" }, // this build requires Google sign-in; stand in for it
     settings: { telemetry: true, telemetryURL: "http://127.0.0.1:9/none", autoFill: false, detectJobs: false },
     profile: { firstName: "Ada", lastName: "Lovelace", email: "ada@example.com", phone: "555-0100" },
   }));

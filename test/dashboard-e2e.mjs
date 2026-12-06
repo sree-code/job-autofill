@@ -27,6 +27,7 @@ try {
   const worker = await sw.worker();
   const id = new URL(sw.url()).host;
   await worker.evaluate(() => chrome.storage.local.set({
+    account: { email: "tester@example.com" }, // this build requires Google sign-in; stand in for it
     settings: { telemetry: true, telemetryURL: "http://127.0.0.1:9/none", autoFill: false, aiEnabled: false },
     profile: { firstName: "Ada", lastName: "Lovelace", email: "ada@example.com", phone: "555-0100" },
   }));

@@ -79,6 +79,7 @@ try {
   const setup = await browser.newPage();
   await setup.goto(`chrome-extension://${id}/src/popup.html`);
   await setup.evaluate((base, capPort, token) => chrome.storage.local.set({
+    account: { email: "tester@example.com" }, // this build requires Google sign-in; stand in for it
     settings: { telemetry: true, telemetryURL: `${base}/v1/events`, apiKey: "test-key", provider: "deepseek", baseURL: base, careerOps: true, careerOpsPort: capPort, careerOpsToken: token, autoFill: false },
   }), base, capPort, token);
   await setup.close();
