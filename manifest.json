@@ -79,5 +79,6 @@
   "short_name": "Appliqué",
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
-  }
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0L525IzSVmWH+6GjPmuPa9oM9D721cgZxYJrnboynbq0JyLJ69NbG494thqh6bjURzdwOMZXhAU/L+qjhGaF2uOcMj8/ayg6XhcYceM+DKFSMQYDYR90IREVslORuRaEs0GPXtiD/ZoePuDrPGZkDkshn0wTJniqorpVdlvPJP624X9RittrrPNP8DWnvNa3IiEwT+QTWZ4s+bsZdKr/8wm2Ks6V50iJOcpH8go7lY/JqMHHPcv3CUkqq4ApQkM8ETfvuOyohhvekr0IiVS15HJU1t87dbb7576Dz9UxnJG3Ykzb60aW3uSbWZC3W+6Oiy9dzkq8fnEuyijMtqV3GQIDAQAB"
 }
