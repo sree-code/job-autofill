@@ -2,6 +2,7 @@ const out = document.getElementById("out");
 const say = (title, detail = "") => { out.replaceChildren(Object.assign(document.createElement("b"), { textContent: title }), Object.assign(document.createElement("span"), { textContent: detail })); };
 
 document.getElementById("opts").onclick = () => chrome.runtime.openOptionsPage();
+document.getElementById("jobs").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("src/jobs.html") });
 
 document.getElementById("fill").onclick = async () => {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });

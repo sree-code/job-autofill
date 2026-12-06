@@ -347,6 +347,13 @@
         toast(n ? `Filled ${n} field${n === 1 ? "" : "s"}` : "Nothing to fill on this page",
           left ? `${left} question${left === 1 ? "" : "s"} still need${left === 1 ? "s" : ""} your answer` : "Review before you submit");
       }
+      if (report.fields) {
+        const counts = report.items.reduce((a, i) => ((a[i.status] = (a[i.status] || 0) + 1), a), {});
+        const info = jobInfo();
+        message({ type: "JOB_FILLED", url: location.href.split("#")[0], host: location.hostname, title: info.title, company: info.company,
+          postingId: panel()?.isMounted() ? panel().state().posting?.entry?.id : null,
+          filled: (counts.profile || 0) + (counts.ai || 0) + (counts.learned || 0), need: counts.empty || 0, total: report.items.length - (counts.yours || 0) });
+      }
       console.info("[job-autofill] report", report);
       NS.lastReport = report;
       return report;
@@ -392,7 +399,7 @@
     const parts = host.split(".");
     const ats = /myworkdayjobs|greenhouse|lever|ashbyhq|icims|smartrecruiters|workable|jobvite|taleo|successfactors|oraclecloud/;
     const guess = ats.test(host) ? parts[0] : parts.length > 2 && /^(careers?|jobs|apply|join|work)$/.test(parts[0]) ? parts[1] : parts[parts.length - 2];
-    const company = meta("og:site_name") || (guess ? guess.charAt(0).toUpperCase() + guess.slice(1) : "");
+    const company = meta("og:site_name") || (guess && !/^[\d.:]+$/.test(host) ? guess.charAt(0).toUpperCase() + guess.slice(1) : "");
     const applyingFor = document.body.innerText.match(/applying (?:for|to)\s*[-:–]?\s*([^\n]{3,80})/i)?.[1];
     const heading = document.querySelector("h1, [data-automation-id=jobPostingHeader], .posting-headline h2, h2")?.textContent?.trim();
     const title = (applyingFor || meta("og:title") || heading || document.title.split(/[|–-]/)[0] || "").replace(/\s+/g, " ").trim().slice(0, 90);
@@ -425,6 +432,7 @@
       else if (ps?.entry) summarizePosting(ps.entry.id);
     },
     quiet: () => quietHere(),
+    jobs: () => message({ type: "OPEN_JOBS", id: NS.panel.state().posting?.entry?.id }),
   };
 
   function maybeShowPanel() {
@@ -557,7 +565,20 @@
   // Auto-fill as soon as an application form appears (and again when multi-step
   // forms render the next step). Debounced; never submits.
   let lastSig = "", timer;
+  // The site's "thank you for applying" page after a fill: the job moves to Applied.
+  const CONFIRMED = /thank you for (applying|your application|submitting)|application (has been |was )?(successfully )?(submitted|received|completed?)\b|we('|’)ve received your application|successfully (submitted|applied)|your application is (complete|in)/i;
+  let confirmedHref = "";
+  function checkConfirmation() {
+    const href = location.href.split("#")[0];
+    if (confirmedHref === href || window.top !== window) return;
+    const text = (document.querySelector("main, [role=main]") || document.body)?.innerText?.slice(0, 6000) || "";
+    if (!CONFIRMED.test(text)) return;
+    confirmedHref = href;
+    message({ type: "JOB_CONFIRMED" }).then((r) => { if (r?.applied) toast("Marked as applied", "It's in your jobs dashboard."); });
+  }
+
   async function scan() {
+    checkConfirmation();
     if (!maybeShowPanel()) return;
     if (running) return;
     const sig = matcher.collectControls().map((el) => el.name || el.id || el.getAttribute("data-automation-id") || "").join("|");

@@ -1,6 +1,6 @@
 {
   "name": "job-autofill",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,7 +13,7 @@
     "telemetry:vercel": "node scripts/build-telemetry-vercel.mjs",
     "package": "node build.mjs && node scripts/package-store.mjs",
     "store:screenshots": "node build.mjs --fixtures && STORE=1 node scripts/screenshots.mjs",
-    "test:e2e": "node build.mjs && node test/panel-e2e.mjs && node test/learn-e2e.mjs && node test/engine-extension-e2e.mjs && node test/jobs-extension-e2e.mjs && node test/fillall-e2e.mjs",
+    "test:e2e": "node build.mjs && node test/panel-e2e.mjs && node test/learn-e2e.mjs && node test/engine-extension-e2e.mjs && node test/jobs-extension-e2e.mjs && node test/fillall-e2e.mjs && node test/dashboard-e2e.mjs",
     "engine": "node scripts/build-engine.mjs",
     "engine:test": "node scripts/build-engine.mjs --test",
     "engine:golden": "node engine/scripts/gen-golden.mjs && node engine/scripts/gen-labels-golden.mjs"

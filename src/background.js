@@ -1,7 +1,7 @@
 // Service worker: keyboard shortcut, AI answering, job postings (Rust engine +
 // optional AI summary + optional career-ops copy) for the content scripts.
 import { AnswerSession } from "./ai/session.js";
-import { extractPosting, saveJob, summarizeJob, sendToCareerOps } from "./jobs.js";
+import { extractPosting, saveJob, summarizeJob, sendToCareerOps, recordFill, markApplied, updateJob, removeJob } from "./jobs.js";
 import { saveLearned } from "./learn.js";
 import { accessGate, loginReady, getAccount, signIn, signOut, backup, restore, deleteAccount, watchForChanges } from "./account.js";
 import { createTelemetry, metricsGate } from "./telemetry.js";
@@ -66,6 +66,29 @@ chrome.runtime.onMessage.addListener((msg, _sender, send) => {
     (ops[msg.op] || (async () => ({ error: "unknown op" })))().then(send, (e) => send({ error: String(e?.message || e) }));
     return true;
   }
+  // ---------- job tracking (the jobs dashboard) ----------
+  if (msg?.type === "JOB_FILLED") {
+    const tabId = _sender?.tab?.id;
+    recordFill(msg).then(async (id) => {
+      if (tabId != null) { const { tabJobs = {} } = await chrome.storage.session.get("tabJobs"); await chrome.storage.session.set({ tabJobs: { ...tabJobs, [tabId]: { id, at: Date.now() } } }); }
+      send({ id });
+    }, (e) => send({ error: String(e?.message || e) }));
+    return true;
+  }
+  if (msg?.type === "JOB_CONFIRMED") {
+    // A thank-you page in a tab Appliqué filled in the last 2 hours.
+    (async () => {
+      const tabId = _sender?.tab?.id;
+      const { tabJobs = {} } = await chrome.storage.session.get("tabJobs");
+      const t = tabJobs[tabId];
+      if (!t || Date.now() - t.at > 2 * 3600_000) return send({ applied: false });
+      send({ applied: !!(await markApplied(t.id)), id: t.id });
+    })().catch(() => send({ applied: false }));
+    return true;
+  }
+  if (msg?.type === "JOB_UPDATE") { updateJob(msg.id, msg.patch).then(send, (e) => send({ error: String(e?.message || e) })); return true; }
+  if (msg?.type === "JOB_REMOVE") { removeJob(msg.id).then(send, (e) => send({ error: String(e?.message || e) })); return true; }
+  if (msg?.type === "OPEN_JOBS") { chrome.tabs.create({ url: chrome.runtime.getURL(`src/jobs.html${msg.id ? `#${encodeURIComponent(msg.id)}` : ""}`) }); return; }
   if (msg?.type === "LEARN") {
     saveLearned(msg).then(send, (e) => send({ error: String(e?.message || e) }));
     return true;

@@ -156,10 +156,10 @@
 
   // The icon, inlined: an <img> of an extension URL would need web_accessible_resources.
   // The stitched patch, with a needle tucked into the top-right corner.
-  const MARK_SVG = `<svg class="mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" aria-hidden="true"> <defs> <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A6FAE"/><stop offset="1" stop-color="#1F3560"/></linearGradient> <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient> </defs> <rect width="96" height="96" rx="22" fill="url(#g)"/> <rect width="96" height="96" rx="22" fill="url(#sheen)"/> <g class="stitch"><rect x="8" y="8" width="80" height="80" rx="15" fill="none" stroke="#F2B84B" stroke-width="3" stroke-dasharray="7 5" stroke-linecap="round"/></g> <rect x="27" y="22" width="42" height="52" rx="7" fill="#fff"/> <rect x="34" y="31" width="28" height="5" rx="2.5" fill="#F2B84B"/> <rect x="34" y="41" width="20" height="5" rx="2.5" fill="#C9D3E6"/> <path d="M37 57.5l6 6 13-13" fill="none" stroke="#2C4B83" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/> <path d="M66 27c4-2 7 1 6 5" fill="none" stroke="#F2B84B" stroke-width="2.2" stroke-linecap="round"/> <path d="M62 31L82 11" stroke="#E6EAF2" stroke-width="3.6" stroke-linecap="round"/> <ellipse cx="78.6" cy="14.4" rx="1.1" ry="2.6" transform="rotate(45 78.6 14.4)" fill="#2C4B83"/> </svg>`;
+  const MARK_SVG = `<svg class="mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" aria-hidden="true"> <defs> <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A6FAE"/><stop offset="1" stop-color="#1F3560"/></linearGradient> <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient> <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#C9D3E6"/></linearGradient> </defs> <rect width="96" height="96" rx="22" fill="url(#g)"/> <rect width="96" height="96" rx="22" fill="url(#sheen)"/> <g class="stitch"><rect x="8" y="8" width="80" height="80" rx="15" fill="none" stroke="#F2B84B" stroke-width="3" stroke-dasharray="7 5" stroke-linecap="round"/></g> <rect x="24" y="24" width="42" height="52" rx="7" fill="#fff"/> <rect x="31" y="33" width="28" height="5" rx="2.5" fill="#F2B84B"/> <rect x="31" y="43" width="20" height="5" rx="2.5" fill="#C9D3E6"/> <path d="M34 59.5l6 6 13-13" fill="none" stroke="#2C4B83" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/> <g class="needle"> <path d="M78.5 17.5c5 4.5 2 11-4.5 11.5c-4 .3-6.5 2.5-7.5 5.5" fill="none" stroke="#F2B84B" stroke-width="2.6" stroke-linecap="round"/> <path d="M61 41L79.5 15.5" stroke="#1F3560" stroke-width="6.5" stroke-linecap="round" opacity=".35"/> <path d="M60.5 40.5L79 15" stroke="url(#steel)" stroke-width="4.2" stroke-linecap="round"/> <ellipse cx="76.6" cy="18.4" rx="1" ry="2.6" transform="rotate(36 76.6 18.4)" fill="#2C4B83"/> </g> </svg>`;
   // Each copy needs its own gradient ids, or a hidden copy breaks the visible one.
   let markN = 0;
-  const mark = () => { const n = ++markN; return MARK_SVG.replace(/id="(g|sheen)"/g, `id="$1${n}"`).replace(/url\(#(g|sheen)\)/g, `url(#$1${n})`); };
+  const mark = () => { const n = ++markN; return MARK_SVG.replace(/id="(g|sheen|steel)"/g, `id="$1${n}"`).replace(/url\(#(g|sheen|steel)\)/g, `url(#$1${n})`); };
   const loaderSVG = () => L()?.SVG || "";
 
   let host, root, els, handlers = {}, collapsed = false;
@@ -227,7 +227,7 @@
     els.fill.addEventListener("click", () => (state.phase === "consent" ? handlers.openOptions?.() : handlers.fill?.()));
     els.next.addEventListener("click", () => handlers.next?.());
     els.summarize.addEventListener("click", () => (state.posting?.phase === "consent" ? handlers.openOptions?.() : handlers.summarize?.()));
-    els.pFine.addEventListener("click", (e) => { const act = e.target.closest("[data-act]")?.dataset.act; if (act === "options") handlers.openOptions?.(); if (act === "quiet") handlers.quiet?.(); });
+    els.pFine.addEventListener("click", (e) => { const act = e.target.closest("[data-act]")?.dataset.act; if (act === "options") handlers.openOptions?.(); if (act === "quiet") handlers.quiet?.(); if (act === "jobs") handlers.jobs?.(); });
     for (const b of root.querySelectorAll("[data-view-btn]")) b.addEventListener("click", () => update({ view: b.dataset.viewBtn }));
     document.documentElement.appendChild(host);
     render();
@@ -425,6 +425,7 @@
     if (co?.ok) fine.push(co.duplicate ? "Already in career-ops." : "Also saved to career-ops.");
     else if (co && !co.ok) fine.push(`career-ops: ${co.error}.`);
     els.pFine.replaceChildren(...fine.map((t) => document.createTextNode(`${t} `)),
+      h("button", { type: "button", "data-act": "jobs" }, "Your jobs"), document.createTextNode(" · "),
       h("button", { type: "button", "data-act": "quiet" }, "Don't show on this site"));
 
     // Summary

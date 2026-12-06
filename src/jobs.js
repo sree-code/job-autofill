@@ -7,7 +7,9 @@ import { AnswerSession } from "./ai/session.js";
 import { serial } from "./learn.js";
 
 export const JOBS_KEY = "jobs";
-export const MAX_JOBS = 200;
+export const MAX_JOBS = 500;
+/** Where a job stands. Saved and Filled are set by Appliqué; Applied by a detected thank-you page or by you. */
+export const STAGES = ["saved", "filled", "applied", "interview", "offer", "rejected", "archived"];
 
 const storage = {
   get: (k) => chrome.storage.local.get(k).then((r) => r[k]),
@@ -80,17 +82,92 @@ async function saveJobNow(posting, extra) {
     summary: sameText ? prev.summary || null : null,
     summaryAt: sameText ? prev.summaryAt || null : null,
     careerOps: prev?.careerOps || null,
+    status: prev?.status || "saved",
+    notes: prev?.notes || "",
+    fill: prev?.fill || null,
+    appliedAt: prev?.appliedAt || null,
     ...extra,
   };
   jobs[posting.id] = entry;
-  // Keep the most recent MAX_JOBS.
-  const ids = Object.keys(jobs);
-  if (ids.length > MAX_JOBS) {
-    ids.sort((a, b) => (jobs[a].updatedAt < jobs[b].updatedAt ? -1 : 1));
-    for (const id of ids.slice(0, ids.length - MAX_JOBS)) delete jobs[id];
-  }
+  prune(jobs);
   await storage.set(JOBS_KEY, jobs);
   return entry;
+}
+
+// Over MAX_JOBS: drop the oldest jobs you only looked at (saved or archived). Jobs you filled or applied to stay.
+function prune(jobs) {
+  const ids = Object.keys(jobs);
+  if (ids.length <= MAX_JOBS) return;
+  const spare = ids.filter((id) => ["saved", "archived", undefined].includes(jobs[id].status)).sort((a, b) => (jobs[a].updatedAt < jobs[b].updatedAt ? -1 : 1));
+  for (const id of spare.slice(0, ids.length - MAX_JOBS)) delete jobs[id];
+}
+
+/** A stable id for an application page that had no posting on it. */
+export function applicationId(url) {
+  let key = url;
+  try { const u = new URL(url); key = `${u.origin}${u.pathname}`.replace(/\/+$/, ""); } catch {}
+  let h = 0x811c9dc5;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 0x01000193) >>> 0;
+  return `app-${h.toString(16).padStart(8, "0")}`;
+}
+
+/** Appliqué filled an application: record it on the posting's job, or on a new application entry. */
+export function recordFill(f) {
+  return serial(async () => {
+    const jobs = await loadJobs();
+    const now = new Date().toISOString();
+    const id = f.postingId && jobs[f.postingId] ? f.postingId : applicationId(f.url);
+    const prev = jobs[id] || { id, url: f.url, kind: "application", savedAt: now, status: "saved", notes: "",
+      posting: { title: f.title || "Application", company: f.company || f.host || "", url: f.url } };
+    jobs[id] = {
+      ...prev,
+      updatedAt: now,
+      status: !prev.status || prev.status === "saved" ? "filled" : prev.status,
+      fill: { at: now, url: f.url, host: f.host, filled: Number(f.filled) || 0, need: Number(f.need) || 0, total: Number(f.total) || 0 },
+    };
+    prune(jobs);
+    await storage.set(JOBS_KEY, jobs);
+    return id;
+  });
+}
+
+/** A thank-you page after a fill: the application went in. */
+export function markApplied(id) {
+  return serial(async () => {
+    const jobs = await loadJobs();
+    const j = jobs[id];
+    if (!j || !["saved", "filled"].includes(j.status)) return null;
+    const now = new Date().toISOString();
+    jobs[id] = { ...j, status: "applied", appliedAt: now, updatedAt: now };
+    await storage.set(JOBS_KEY, jobs);
+    return jobs[id];
+  });
+}
+
+/** Changes from the dashboard: stage and notes only. */
+export function updateJob(id, patch = {}) {
+  return serial(async () => {
+    const jobs = await loadJobs();
+    if (!jobs[id]) return null;
+    const next = { ...jobs[id], updatedAt: new Date().toISOString() };
+    if (STAGES.includes(patch.status)) {
+      next.status = patch.status;
+      if (patch.status === "applied" && !next.appliedAt) next.appliedAt = next.updatedAt;
+    }
+    if (typeof patch.notes === "string") next.notes = patch.notes.slice(0, 5000);
+    jobs[id] = next;
+    await storage.set(JOBS_KEY, jobs);
+    return next;
+  });
+}
+
+export function removeJob(id) {
+  return serial(async () => {
+    const jobs = await loadJobs();
+    delete jobs[id];
+    await storage.set(JOBS_KEY, jobs);
+    return { ok: true };
+  });
 }
 
 function patchJob(id, patch) {
