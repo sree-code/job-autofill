@@ -3,6 +3,10 @@ import { mkdirSync, copyFileSync } from "node:fs";
 // Rust engine (prebuilt in engine/pkg by `npm run engine`): the service worker fetches the .wasm.
 mkdirSync("dist/engine", { recursive: true });
 copyFileSync("engine/pkg/applique_core_bg.wasm", "dist/engine/applique_core_bg.wasm");
+// pdf.js (Apache-2.0) for reading uploaded resumes on the settings page.
+mkdirSync("dist/pdf", { recursive: true });
+for (const f of ["pdf.min.mjs", "pdf.worker.min.mjs"]) copyFileSync(`node_modules/pdfjs-dist/build/${f}`, `dist/pdf/${f}`);
+copyFileSync("node_modules/pdfjs-dist/LICENSE", "dist/pdf/LICENSE");
 // Service worker: bundles the Anthropic SDK + zod.
 await build({ entryPoints: ["src/background.js"], bundle: true, format: "esm", platform: "browser", target: "chrome120", outfile: "dist/background.js", logLevel: "info" });
 // Same AI session for local test pages (exposes globalThis.JafAI).

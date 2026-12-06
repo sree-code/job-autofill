@@ -217,6 +217,37 @@
     }
   }
 
+  // More jobs or schools in the profile than blocks on the form: press the form's own
+  // "Add" / "Add Another" in that section (Workday starts with one or none). Stops as
+  // soon as a press doesn't add a block, so it can never run away.
+  function addButtonFor(section) {
+    const words = section === "experience" ? /experience|employment|work history|job/i : /education|school|degree/i;
+    return [...document.querySelectorAll("button, [role=button], a[href='#'], a:not([href])")].find((b) => {
+      if (b.closest("#applique-panel-host") || !b.getClientRects().length || b.disabled) return false;
+      const t = (b.getAttribute("aria-label") || b.textContent || "").replace(/\s+/g, " ").trim();
+      if (t.length > 40 || !/^(\+\s*)?add(\s+another)?\b/i.test(t)) return false;
+      return words.test(t) || NS.sections.sectionOf(b) === section;
+    });
+  }
+  async function addMissingBlocks(profile) {
+    if (!NS.sections) return;
+    const count = (section) => new Set([...NS.sections.plan(matcher.collectControls(), matcher.describe).values()]
+      .filter((p) => p.section === section && (p.sub === "title" || p.sub === "company" || p.sub === "school")).map((p) => p.index)).size;
+    for (const section of ["experience", "education"]) {
+      const want = Math.min(10, (section === "experience" ? profile.experience : profile.education)?.length || 0);
+      let have = count(section);
+      for (let guard = 0; guard < 10 && have < want; guard++) {
+        const btn = addButtonFor(section);
+        if (!btn) break;
+        btn.click();
+        await filler.sleep(700);
+        const now = count(section);
+        if (now <= have) break;
+        have = now;
+      }
+    }
+  }
+
   async function runFill(useAI, t0) {
     {
       const { profile = {}, resume, coverLetter, settings = {}, learned = {} } = await getData();
@@ -253,6 +284,7 @@
 
       // 2) DOM controls (React / Angular / Vue / vanilla all accept native-setter + events).
       const seenGroups = new Set();
+      await addMissingBlocks(profile);
       const controls = matcher.collectControls();
       // Work experience / education blocks: job 2's fields get job 2 from the profile.
       const sectionPlan = NS.sections ? NS.sections.plan(controls, matcher.describe) : new Map();
@@ -283,6 +315,10 @@
           if (sval != null && sval !== "") {
             if (sp.sub === "current" && el.type === "checkbox") ok = el.checked || (el.click(), true);
             else try { ok = await writeDom(el, kind, sval, fw); } catch (e) { console.warn("[job-autofill]", skey, e); }
+            // "Master of Science" against a dropdown that says "M.S." or "Master's Degree".
+            if (!ok && sp.sub === "degree" && !filler.hasValue(el, kind)) {
+              for (const alias of NS.sections.degreeAliases(sval)) { try { if ((ok = await writeDom(el, kind, alias, fw))) break; } catch {} }
+            }
           }
           if (ok) { report.filled.push(sp.section); markFilled(el, kind); item(id, short, "profile", required); filledFrom.set(id, { key: skey, value: String(sval) }); continue; }
           if (filler.hasValue(el, kind)) { item(id, short, "existing", required); continue; }

@@ -118,5 +118,21 @@
     return e[p.sub] ?? null;
   }
 
-  NS.sections = { plan, valueFor, sectionOf, dateFor };
+  // Forms name degrees their own way ("M.S.", "Master's Degree"): other ways to say the profile's degree.
+  const DEGREES = [
+    [/master of science|^m\.?\s?s\.?c?\.?$/i, ["M.S.", "MS", "Master of Science", "Master's Degree", "Masters", "Master's"]],
+    [/bachelor of science|^b\.?\s?s\.?c?\.?$/i, ["B.S.", "BS", "Bachelor of Science", "Bachelor's Degree", "Bachelors", "Bachelor's"]],
+    [/business administration|^m\.?b\.?a\.?$/i, ["MBA", "M.B.A.", "Master of Business Administration", "Master's Degree"]],
+    [/bachelor of arts|^b\.?a\.?$/i, ["B.A.", "BA", "Bachelor of Arts", "Bachelor's Degree"]],
+    [/master of arts|^m\.?a\.?$/i, ["M.A.", "MA", "Master of Arts", "Master's Degree"]],
+    [/bachelor of (technology|engineering)|^b\.?\s?tech|^b\.?e\.?$/i, ["B.Tech", "B.E.", "Bachelor of Technology", "Bachelor of Engineering", "Bachelor's Degree"]],
+    [/master of (technology|engineering)|^m\.?\s?tech|^m\.?e\.?$/i, ["M.Tech", "M.E.", "Master of Engineering", "Master's Degree"]],
+    [/ph\.?\s?d|doctor/i, ["Ph.D.", "PhD", "Doctorate", "Doctoral Degree", "Doctor of Philosophy"]],
+    [/associate/i, ["Associate's Degree", "Associate", "Associates"]],
+    [/master/i, ["Master's Degree", "Masters", "Master's"]],
+    [/bachelor/i, ["Bachelor's Degree", "Bachelors", "Bachelor's"]],
+  ];
+  const degreeAliases = (v) => DEGREES.find(([re]) => re.test(String(v || "").trim()))?.[1] || [];
+
+  NS.sections = { plan, valueFor, sectionOf, dateFor, degreeAliases };
 })();

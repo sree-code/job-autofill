@@ -50,6 +50,9 @@
     .job-row small { color: var(--label-2); font-size: 12.5px; }
     .job-row .when { margin-left: auto; color: var(--label-2); font-size: 12.5px; white-space: nowrap; }
     .entry { margin-bottom: 12px; }
+    .resume-read { margin-bottom: 12px; box-shadow: 0 0 0 1.5px var(--thread); }
+    .resume-read b { font-weight: 600; }
+    #rrList div { padding: 2px 0; }
     .entry .row.head { justify-content: space-between; min-height: 36px; }
     .entry .row.head b { font-weight: 600; font-size: 13px; color: var(--label-2); }
     .row .link { margin-left: auto; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; }
@@ -113,9 +116,13 @@
 
     <div class="section">
       <h2>Work experience</h2>
+      <div class="group resume-read" id="resumeRead" hidden>
+        <div class="row stack"><b id="rrTitle"></b><span class="foot" style="margin:0" id="rrList"></span>
+          <div class="ai-actions" style="margin:6px 0 0"><button type="button" class="btn primary" id="rrUse">Use these</button><button type="button" class="btn" id="rrSkip">Keep mine</button></div></div>
+      </div>
       <div id="expList"></div>
-      <div class="ai-actions" style="margin-left:0"><button type="button" class="btn" id="addExp">Add a job</button></div>
-      <p class="foot">Most recent first. Job 1 fills the first work-experience block on a form, job 2 the second, and so on.</p>
+      <div class="ai-actions" style="margin-left:0"><button type="button" class="btn" id="addExp">Add a job</button><button type="button" class="btn" id="readResume">Read from my resume</button></div>
+      <p class="foot">Most recent first, one entry per role line on your resume (a role repeated per project is one entry each, as Workday and recruiters read it). Entry 1 fills the form's first work-experience block, entry 2 the second, and so on.</p>
     </div>
     <div class="section">
       <h2>Education</h2>

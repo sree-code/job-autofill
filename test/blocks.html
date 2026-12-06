@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Apply – Engineer</title>
+<style>body{font:15px system-ui;margin:24px 40px}label{display:block;margin:10px 0 4px}input,select,textarea{font:inherit;padding:6px;width:320px}fieldset{margin:12px 0}</style></head><body>
+<!-- Like Workday's My Experience: one Work Experience block to start, "Add Another" for more. -->
+<form>
+<label for="em">Email *</label><input id="em" type="email" name="email">
+<section data-automation-id="workExperienceSection" id="wx"><h2>Work Experience</h2>
+  <fieldset class="job"><label>Job Title</label><input name="workExperience[0].jobTitle"><label>Company</label><input name="workExperience[0].companyName">
+    <label>From</label><input name="workExperience[0].startDate" placeholder="MM/YYYY"><label>Role Description</label><textarea name="workExperience[0].roleDescription"></textarea></fieldset>
+  <button type="button" id="addJob" onclick="add()">Add Another</button>
+</section>
+<section data-automation-id="educationSection"><h2>Education</h2>
+  <label for="sch">School or University</label><input id="sch" name="education[0].schoolName">
+  <label for="deg">Degree</label><select id="deg" name="education[0].degree"><option value="">Select One</option><option>B.S.</option><option>M.S.</option><option>Ph.D.</option></select>
+</section>
+<section><h2>Websites</h2><button type="button" id="addSite" onclick="document.body.dataset.site='1'">Add</button></section>
+</form>
+<script>
+let n = 1;
+function add() {
+  const f = document.querySelector("fieldset.job").cloneNode(true);
+  f.querySelectorAll("input,textarea").forEach((i) => { i.name = i.name.replace("[0]", `[${n}]`); i.value = ""; i.classList.remove("jaf-filled"); });
+  n++;
+  document.getElementById("addJob").before(f);
+}
+</script>
+<script src="harness.js"></script>
+<script src="../src/page/bridge.js"></script>
+<script src="../src/matcher.js"></script><script src="../src/filler.js"></script><script src="../src/adapters.js"></script><script src="../src/sections.js"></script><script src="../src/panel.js"></script><script src="../src/content.js"></script>
+</body></html>

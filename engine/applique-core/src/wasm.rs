@@ -2,7 +2,7 @@
 //! surface stays small and stable while the engine grows.
 use wasm_bindgen::prelude::*;
 
-use crate::{jd, keywords};
+use crate::{jd, keywords, resume};
 
 #[wasm_bindgen(js_name = engineInfo)]
 pub fn engine_info() -> String {
@@ -46,4 +46,10 @@ pub fn extract_posting(page_json: &str) -> String {
 pub fn derive_labels(url: &str, title: &str) -> String {
     let (company, role) = jd::derive_labels(url, title);
     serde_json::json!({ "company": company, "role": role }).to_string()
+}
+
+/// Resume text (one line per line; a tab marks a wide gap) → `{experience, education}` as JSON.
+#[wasm_bindgen(js_name = parseResume)]
+pub fn parse_resume(text: &str) -> String {
+    serde_json::to_string(&resume::parse(text)).unwrap_or_else(|_| "{}".into())
 }

@@ -1,5 +1,6 @@
 import { metricsGate } from "./telemetry.js";
 import { accessGate, loginReady } from "./account.js";
+import { readResume } from "./resume.js";
 const SECTIONS = {
   Personal: ["firstName", "middleName", "lastName", "preferredName", "pronouns", "email", "phone", "phoneDeviceType"],
   Address: ["address1", "address2", "city", "state", "postalCode", "country", "location"],
@@ -64,6 +65,7 @@ async function readFile(file) {
 
 for (const id of ["resume", "coverLetter"]) document.getElementById(id).addEventListener("change", (e) => {
   const f = e.target.files[0]; if (f) document.getElementById(`${id}Name`).textContent = `${f.name} (save to keep)`;
+  if (f && id === "resume") offerFromResume(f); // read the jobs and schools out of it right away
 });
 
 // Import: fill the form from pasted JSON (does not save until the user clicks Save).
@@ -335,3 +337,53 @@ async function showLearned() {
   }));
 }
 showLearned();
+
+// ---------- reading work experience and education out of the resume ----------
+// pdf.js / DOCX → text (src/resume.js) → the Rust engine (resume.rs). All on this computer.
+let parsed = null;
+const fmtDates = (e) => [e.start, e.current ? "Present" : e.end].filter(Boolean).join(" – ");
+async function offerFromResume(source) {
+  const box = document.getElementById("resumeRead"), title = document.getElementById("rrTitle"), list = document.getElementById("rrList"), use = document.getElementById("rrUse");
+  box.hidden = false;
+  use.hidden = true;
+  title.textContent = "Reading your resume…";
+  list.textContent = "";
+  try {
+    parsed = await readResume(source);
+  } catch (e) {
+    title.textContent = "Couldn't read that resume";
+    list.textContent = String(e?.message || e);
+    return;
+  }
+  const jobs = parsed.experience || [], schools = parsed.education || [];
+  if (!jobs.length && !schools.length) {
+    title.textContent = "No work experience found in this resume";
+    list.textContent = "Add your jobs below. A resume that is a scanned image can't be read.";
+    return;
+  }
+  title.textContent = `Found ${jobs.length} work experience ${jobs.length === 1 ? "entry" : "entries"} and ${schools.length} school${schools.length === 1 ? "" : "s"} in your resume`;
+  list.replaceChildren(...[
+    ...jobs.map((j, i) => `${i + 1}. ${j.title || "?"} · ${j.company || "?"}${j.location ? ` · ${j.location}` : ""} · ${fmtDates(j)}`),
+    ...schools.map((s) => `${s.degree || "?"}${s.major ? ` in ${s.major}` : ""} · ${s.school || "?"} · ${fmtDates(s)}${s.gpa ? ` · GPA ${s.gpa}` : ""}`),
+  ].map((t) => Object.assign(document.createElement("div"), { textContent: t })));
+  use.hidden = false;
+}
+document.getElementById("rrUse").onclick = () => {
+  if (!parsed) return;
+  if (parsed.experience?.length) renderEntries("experience", parsed.experience);
+  if (parsed.education?.length) renderEntries("education", parsed.education);
+  // Single-value fields too, only where they're empty.
+  const now = parsed.experience?.[0], edu = parsed.education?.[0];
+  const fill = (k, v) => { if (v && form.elements[k] && !form.elements[k].value) form.elements[k].value = v; };
+  if (now) { fill("currentTitle", now.title); fill("currentCompany", now.company); }
+  if (edu) { fill("school", edu.school); fill("degree", edu.degree); fill("major", edu.major); fill("gradYear", (edu.end || "").slice(0, 4)); fill("gpa", edu.gpa); }
+  document.getElementById("resumeRead").hidden = true;
+  const s = document.getElementById("status"); s.textContent = "Filled from your resume. Check it, then Save."; setTimeout(() => (s.textContent = ""), 6000);
+};
+document.getElementById("rrSkip").onclick = () => { document.getElementById("resumeRead").hidden = true; };
+document.getElementById("readResume").onclick = async () => {
+  const f = document.getElementById("resume").files[0];
+  const { resume } = await chrome.storage.local.get("resume");
+  if (!f && !resume) { alert("Add your resume under Files first."); return; }
+  offerFromResume(f || resume);
+};

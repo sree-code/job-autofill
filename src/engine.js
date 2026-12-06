@@ -14,6 +14,7 @@ export async function handleEngine(msg) {
   switch (msg.op) {
     case "info": return JSON.parse(e.engineInfo());
     case "coverage": return JSON.parse(e.coverage(JSON.stringify(msg.keywords || []), String(msg.text || "")));
+    case "parseResume": return JSON.parse(e.parseResume(String(msg.text || "")));
     case "keywordCount": return { count: e.keywordCount(String(msg.keyword || ""), String(msg.text || "")) };
     default: return { error: `unknown engine op: ${msg.op}` };
   }
