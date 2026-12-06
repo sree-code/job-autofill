@@ -70,19 +70,20 @@ try {
   // A form with one block: "Add Another" is pressed for job 2; degree "M.S." for "Master of Science".
   const page = await browser.newPage();
   await page.goto(`http://localhost:${srv.address().port}/test/blocks.html?auto=0&ai=0`, { waitUntil: "networkidle0" });
-  await page.evaluate((exp) => Object.assign(window.__jafStore.profile, { experience: exp, education: [{ school: "State University", degree: "Master of Science", start: "2014-08", end: "2018-05" }] }),
+  await page.evaluate((exp) => Object.assign(window.__jafStore.profile, { portfolio: "https://jane.example.dev", github: "https://github.com/jane-example", experience: exp, education: [{ school: "State University", degree: "Master of Science", start: "2014-08", end: "2018-05" }] }),
     entries.map((e) => ({ ...e })));
   await page.evaluate(() => window.JobAutofill.autofill({ useAI: false, trigger: "button" }));
   const form = await page.evaluate(() => ({
     titles: [...document.querySelectorAll("[name$='jobTitle']")].map((i) => i.value),
     starts: [...document.querySelectorAll("[name$='startDate']")].map((i) => i.value),
     desc0: document.querySelector("[name='workExperience[0].roleDescription']").value,
-    degree: document.getElementById("deg").value, site: document.body.dataset.site || "",
+    degree: document.getElementById("deg").value, sites: [...document.querySelectorAll("#sites input")].map((i) => i.value), lang: document.body.dataset.lang || "",
   }));
   assert.deepEqual(form.titles, ["Senior Software Engineer", "Software Engineer"], "a second block was added and filled");
   assert.deepEqual(form.starts, ["03/2021", "06/2018"]);
   assert.match(form.desc0, /^Implementation partner - Contoso/);
   assert.equal(form.degree, "M.S.");
-  assert.equal(form.site, "", "the Websites section's Add wasn't touched");
+  assert.deepEqual(form.sites, ["https://jane.example.dev", "https://github.com/jane-example"], "Websites: Add pressed once per link, each URL filled");
+  assert.equal(form.lang, "", "the Languages section's Add wasn't touched");
   console.log("resume e2e: form blocks ok");
 } finally { await browser.close(); srv.close(); }

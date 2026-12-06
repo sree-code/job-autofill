@@ -1,6 +1,6 @@
 import { metricsGate } from "./telemetry.js";
 import { accessGate, loginReady } from "./account.js";
-import { readResume } from "./resume.js";
+import { readResume, resumeText } from "./resume.js";
 const SECTIONS = {
   Personal: ["firstName", "middleName", "lastName", "preferredName", "pronouns", "email", "phone", "phoneDeviceType"],
   Address: ["address1", "address2", "city", "state", "postalCode", "country", "location"],
@@ -148,6 +148,9 @@ document.getElementById("save").onclick = async () => {
         : data[id].name;
     }
   }
+  // The resume's text, for the keyword match on job pages (kept in this browser).
+  const newResume = document.getElementById("resume").files[0];
+  if (newResume) data.resumeText = await resumeText(newResume).catch(() => "");
   await chrome.storage.local.set(data);
   const s = document.getElementById("status");
   s.textContent = "Saved"; setTimeout(() => (s.textContent = ""), 2000);
@@ -387,3 +390,8 @@ document.getElementById("readResume").onclick = async () => {
   if (!f && !resume) { alert("Add your resume under Files first."); return; }
   offerFromResume(f || resume);
 };
+
+// A resume saved before keyword matching existed: read its text once, quietly.
+chrome.storage.local.get(["resume", "resumeText"], async ({ resume, resumeText: t }) => {
+  if (resume && !t) { try { await chrome.storage.local.set({ resumeText: await resumeText(resume) }); } catch {} }
+});

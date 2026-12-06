@@ -1,0 +1,151 @@
+{
+ "source": "career-ops skill-extract.mjs extractSkills",
+ "cases": [
+  {
+   "text": "We use React, Node.js, Postgres, k8s and AWS; LLMs and CI/CD. PMP preferred. React Native too. C++ and C#, .NET",
+   "skills": [
+    ".NET",
+    "AWS",
+    "C#",
+    "C++",
+    "CI/CD",
+    "Kubernetes",
+    "LLMs",
+    "Node.js",
+    "PMP",
+    "PostgreSQL",
+    "React",
+    "React Native"
+   ]
+  },
+  {
+   "text": "Senior Java engineer: Spring Boot, Kafka, Cassandra, MongoDB, Redis, Docker, Kubernetes, Jenkins, Terraform, GitHub Actions.",
+   "skills": [
+    "Cassandra",
+    "Docker",
+    "GitHub Actions",
+    "Java",
+    "Jenkins",
+    "Kafka",
+    "Kubernetes",
+    "MongoDB",
+    "Redis",
+    "Spring",
+    "Terraform"
+   ]
+  },
+  {
+   "text": "JavaScript/TypeScript with Vue.js or Vuejs and Next.js; GraphQL APIs; Jest and Cypress tests; TDD.",
+   "skills": [
+    "Cypress",
+    "GraphQL",
+    "JavaScript",
+    "Jest",
+    "Next.js",
+    "TDD",
+    "TypeScript",
+    "Vue.js"
+   ]
+  },
+  {
+   "text": "Python, PyTorch, TensorFlow, scikit-learn, sklearn, Hugging Face, HuggingFace, RAG, Large Language Models, NLP, MLflow.",
+   "skills": [
+    "Hugging Face",
+    "LLMs",
+    "MLflow",
+    "NLP",
+    "PyTorch",
+    "Python",
+    "RAG",
+    "TensorFlow",
+    "scikit-learn"
+   ]
+  },
+  {
+   "text": "Go and Golang services on GCP and Azure; gRPC; Prometheus, Grafana, Datadog, OpenTelemetry, OTel, ELK, Splunk, CloudWatch.",
+   "skills": [
+    "Azure",
+    "CloudWatch",
+    "Datadog",
+    "ELK",
+    "GCP",
+    "Go",
+    "Grafana",
+    "OpenTelemetry",
+    "Prometheus",
+    "Splunk",
+    "gRPC"
+   ]
+  },
+  {
+   "text": "SAFe and Lean Six Sigma, ITIL, TOGAF, CISSP, Certified Scrum Master, PMI-ACP, PRINCE2.",
+   "skills": [
+    "CISSP",
+    "Certified ScrumMaster",
+    "ITIL",
+    "Lean Six Sigma",
+    "PMI-ACP",
+    "PRINCE2",
+    "SAFe",
+    "TOGAF"
+   ]
+  },
+  {
+   "text": "Marketing: HubSpot, Marketo, SEO, SEM, PPC, Google Analytics, GA4, Account-Based Marketing, Demand Gen, Paid Social.",
+   "skills": [
+    "ABM",
+    "Demand Generation",
+    "GA4",
+    "Google Analytics",
+    "HubSpot",
+    "Marketo",
+    "PPC",
+    "Paid Social",
+    "SEM",
+    "SEO"
+   ]
+  },
+  {
+   "text": "javascript isn't java; Rails and Ruby; PHP and Laravel; Snowflake, BigQuery, Databricks, dbt, Airflow, Spark, Pandas, NumPy.",
+   "skills": [
+    "Airflow",
+    "BigQuery",
+    "Databricks",
+    "Java",
+    "JavaScript",
+    "Laravel",
+    "NumPy",
+    "PHP",
+    "Pandas",
+    "Rails",
+    "Ruby",
+    "Snowflake",
+    "Spark",
+    "dbt"
+   ]
+  },
+  {
+   "text": "Angular 15, RxJS, Storybook, Redux; SQL Server, MySQL, PostgreSQL, Oracle; JUnit, Mockito, Selenium, Postman; Tableau, Power BI.",
+   "skills": [
+    "Angular",
+    "JUnit",
+    "Mockito",
+    "MySQL",
+    "PostgreSQL",
+    "Postman",
+    "Power BI",
+    "SQL",
+    "Selenium",
+    "Tableau"
+   ]
+  },
+  {
+   "text": "No skills here at all, just prose about teamwork and communication.",
+   "skills": []
+  },
+  {
+   "text": "",
+   "skills": []
+  }
+ ]
+}

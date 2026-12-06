@@ -12,8 +12,9 @@ the Review page text. Personal values are left out; only the behavior is recorde
 | Education | School, Degree as Workday's option ("M.S."), GPA, From/To as years; Field of Study left empty | Same, plus Field of Study from the resume; degree aliases map "Master of Science" to "M.S." |
 | Blocks | Pressed Workday's Add / Add Another until every job had a block | Same, stops if a press adds nothing |
 | Resume upload | The PDF attached 4 times | Once |
-| Websites | Portfolio URL added | Not yet (Websites needs its own Add) |
+| Websites | Portfolio URL added | Same (0.7.4): presses the Websites section's Add once per link (portfolio, GitHub) and fills each URL; LinkedIn/GitHub fields stay with their own rules |
 | Screening questions | Answered all (authorization, relatives, KPMG, SGO/SCP, sponsorship, 18+, armed forces) | Profile + AI answers + remembered answers |
 | Voluntary disclosures | Filled from the profile | Same |
 | Terms and Conditions | **Ticked "I have read and consent" for the user** | Never ticks consent or legal boxes; listed under "Left for you to decide" |
+| Match score | "88%" on the job card, no breakdown | "72% keyword match" with which keywords are **missing** from your resume and which are there; computed locally by the engine (career-ops' skill vocabulary, or the AI summary's keywords) |
 | Progress UI | "11/11 required fields filled 100%", "Autofilling… 0%", "Please stay on the Workday page while Autofill fills out the form", its own "Continue To The Next Page" and "Submit Application" buttons, credits ("3 Credits Left") | Panel checklist and Continue; never submits |

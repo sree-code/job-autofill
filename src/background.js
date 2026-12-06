@@ -1,7 +1,7 @@
 // Service worker: keyboard shortcut, AI answering, job postings (Rust engine +
 // optional AI summary + optional career-ops copy) for the content scripts.
 import { AnswerSession } from "./ai/session.js";
-import { extractPosting, saveJob, summarizeJob, sendToCareerOps, recordFill, markApplied, updateJob, removeJob } from "./jobs.js";
+import { extractPosting, saveJob, summarizeJob, sendToCareerOps, recordFill, markApplied, updateJob, removeJob, matchJob } from "./jobs.js";
 import { saveLearned } from "./learn.js";
 import { accessGate, loginReady, getAccount, signIn, signOut, backup, restore, deleteAccount, watchForChanges } from "./account.js";
 import { createTelemetry, metricsGate } from "./telemetry.js";
@@ -113,6 +113,7 @@ chrome.runtime.onMessage.addListener((msg, _sender, send) => {
       if (!(await gateFor()).allowed) return send({ error: "consent" });
       const { posting, ms } = await extractPosting(msg.input || {});
       let entry = await saveJob(posting);
+      entry = (await matchJob(entry.id).catch(() => null)) || entry;
       if (settings.careerOps && !entry.careerOps?.ok) {
         await sendToCareerOps(entry.id, { settings });
         entry = (await chrome.storage.local.get("jobs")).jobs?.[entry.id] || entry;

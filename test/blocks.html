@@ -12,10 +12,13 @@
   <label for="sch">School or University</label><input id="sch" name="education[0].schoolName">
   <label for="deg">Degree</label><select id="deg" name="education[0].degree"><option value="">Select One</option><option>B.S.</option><option>M.S.</option><option>Ph.D.</option></select>
 </section>
-<section><h2>Websites</h2><button type="button" id="addSite" onclick="document.body.dataset.site='1'">Add</button></section>
+<section data-automation-id="websiteSection"><h2>Websites</h2><div id="sites"></div><button type="button" id="siteAdd" onclick="addSite()">Add</button></section>
+<section><h2>Languages</h2><button type="button" id="addLang" onclick="document.body.dataset.lang='1'">Add</button></section>
 </form>
 <script>
 let n = 1;
+let w = 0;
+function addSite() { const l = document.createElement("label"); l.textContent = "URL"; l.htmlFor = `site${w}`; const i = document.createElement("input"); i.id = `site${w}`; i.name = `websites[${w}].url`; w++; document.getElementById("sites").append(l, i); }
 function add() {
   const f = document.querySelector("fieldset.job").cloneNode(true);
   f.querySelectorAll("input,textarea").forEach((i) => { i.name = i.name.replace("[0]", `[${n}]`); i.value = ""; i.classList.remove("jaf-filled"); });

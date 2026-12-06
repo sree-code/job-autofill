@@ -109,7 +109,7 @@ function render() {
       h("span", { class: "t" }, titleOf(j)),
       h("span", { class: "when" }, ago(j.updatedAt)),
       h("span", { class: "s" }, [companyOf(j), placeOf(j)].filter(Boolean).join(" · ")),
-      h("span", { class: "pay" }, money(j.posting?.salary)),
+      h("span", { class: "pay" }, [j.match ? `${j.match.percent}% match` : "", money(j.posting?.salary)].filter(Boolean).join(" · ")),
     )));
   }
   renderDetail(jobs.find((j) => j.id === selected));
@@ -208,7 +208,13 @@ function renderDetail(j) {
           must.length && h("div", {}, h("p", { class: "muted", style: "font-size:12px;margin-bottom:4px" }, "Must-haves"), list(must)),
           nice.length && h("div", {}, h("p", { class: "muted", style: "font-size:12px;margin-bottom:4px" }, "Nice to have"), list(nice))))),
 
-    s?.keywords?.length && h("section", { class: "sec" }, h("h3", {}, "Keywords"),
+    j.match && h("section", { class: "sec" }, h("h3", {}, `Keyword match · ${j.match.percent}%`),
+      h("div", { class: "card" },
+        j.match.missing.length > 0 && h("div", { style: "margin-bottom:10px" }, h("p", { class: "muted", style: "font-size:12px;margin-bottom:6px" }, "Missing from your resume"),
+          h("div", { class: "chips" }, j.match.missing.map((k) => h("span", { class: "chip miss" }, k)))),
+        j.match.matched.length > 0 && h("div", {}, h("p", { class: "muted", style: "font-size:12px;margin-bottom:6px" }, "In your resume"),
+          h("div", { class: "chips" }, j.match.matched.map((k) => h("span", { class: "chip" }, k)))))),
+    !j.match && s?.keywords?.length && h("section", { class: "sec" }, h("h3", {}, "Keywords"),
       h("div", { class: "chips" }, s.keywords.slice(0, 24).map((k) => h("span", { class: "chip" }, k)))),
 
     s?.red_flags?.length && h("section", { class: "sec" }, h("h3", {}, "Watch out"), h("div", { class: "card" }, list(s.red_flags))),

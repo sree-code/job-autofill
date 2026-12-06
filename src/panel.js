@@ -60,6 +60,16 @@
   .chip { padding: 3px 8px; border-radius: 999px; background: var(--fill); color: var(--label); font-size: 11.5px; line-height: 1.3; }
   .chip.money { background: color-mix(in srgb, var(--thread) 20%, transparent); }
   .chip.kw { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+  .chip.miss { background: none; box-shadow: inset 0 0 0 1px var(--label-3); color: var(--label); }
+  .match { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .match[hidden] { display: none; }
+  .ring { width: 38px; height: 38px; flex: none; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 3.5; }
+  .ring .track { stroke: var(--label-3); stroke-dasharray: 3 2.2; }
+  .ring .fill { stroke: var(--thread); stroke-linecap: round; stroke-dasharray: 0 101; transition: stroke-dasharray 600ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .match b { display: block; font-size: 14px; font-weight: 600; letter-spacing: -.01em; }
+  .match span { color: var(--label-2); font-size: 12px; }
+  @media (prefers-reduced-motion: reduce) { .ring .fill { transition: none; } }
 
   .status { padding: 16px 16px 12px; }
   /* The seam: a dashed line that gets "sewn" gold as fields are filled. */
@@ -192,7 +202,9 @@
             </button>
           </header>
           <div class="seg" role="group" aria-label="View" hidden><button data-view-btn="posting" aria-pressed="false">Job</button><button data-view-btn="form" aria-pressed="false">Application</button></div>
-          <div class="job"><div class="title"></div><div class="org"></div><div class="chips"></div></div>
+          <div class="job"><div class="title"></div><div class="org"></div><div class="chips"></div>
+            <div class="match" hidden><svg class="ring" viewBox="0 0 40 40" aria-hidden="true"><circle class="track" cx="20" cy="20" r="16"/><circle class="fill" cx="20" cy="20" r="16"/></svg>
+              <div><b class="pct"></b><span class="why"></span></div></div></div>
           <div data-view="form">
             <div class="status">
               <div class="seam"><i></i></div>
@@ -218,7 +230,7 @@
         </section>
       </div>`;
     const $ = (s) => root.querySelector(s);
-    els = { panel: $(".panel"), tab: $(".tab"), tabIcon: $(".tab-icon"), count: $(".count"), title: $(".job .title"), org: $(".job .org"), chips: $(".job .chips"), job: $(".job"),
+    els = { panel: $(".panel"), tab: $(".tab"), tabIcon: $(".tab-icon"), count: $(".count"), title: $(".job .title"), org: $(".job .org"), chips: $(".job .chips"), job: $(".job"), match: $(".match"), matchFill: $(".match .fill"), matchPct: $(".match .pct"), matchWhy: $(".match .why"),
       seg: $(".seg"), seam: $(".seam"), bar: $(".seam i"), headline: $(".status .headline"), sub: $(".status .sub"), fill: $("[data-act=fill]"), next: $("[data-act=next]"),
       list: $(".list"), views: [...root.querySelectorAll("[data-view]")], pHead: $(".p-headline"), pSub: $(".p-sub"), pFine: $(".p-fine"), summarize: $("[data-act=summarize]"),
       pLoader: $(".pstatus .ldr"), formFine: $(".form-fine") };
@@ -336,10 +348,22 @@
       els.org.textContent = [p.company, p.locations?.[0] && (p.locations.length > 1 ? `${p.locations[0]} +${p.locations.length - 1}` : p.locations[0])].filter(Boolean).join(" · ");
       const chips = [WORKPLACE[p.workplace], ...(p.employmentType || []).slice(0, 2), money(p.salary), ago(p.datePosted)].filter(Boolean);
       els.chips.replaceChildren(...chips.map((c) => h("span", { class: `chip${c === money(p.salary) ? " money" : ""}` }, c)));
+      renderMatch(state.posting?.entry?.match);
     } else {
+      els.match.hidden = true;
       els.org.textContent = [p?.company || job?.company, job?.host].filter(Boolean).join(", ");
       els.chips.replaceChildren();
     }
+  }
+
+  // Keyword match: a stitched ring that fills to the share of the posting's keywords in your resume.
+  const RING = 2 * Math.PI * 16;
+  function renderMatch(m) {
+    els.match.hidden = !m;
+    if (!m) return;
+    els.matchPct.textContent = `${m.percent}% keyword match`;
+    els.matchWhy.textContent = `${m.matched.length} of ${m.matched.length + m.missing.length} ${m.source === "ai" ? "AI-picked" : ""} keywords in your resume`.replace("  ", " ");
+    els.matchFill.style.strokeDasharray = `${(RING * m.percent) / 100} ${RING}`;
   }
 
   function renderForm() {
@@ -450,7 +474,11 @@
     if (must.length) els.list.append(sec(s ? "Must-haves" : "Requirements", [bullets(must.slice(0, 8))]));
     const nice = s?.nice_to_haves?.length ? s.nice_to_haves : lines("preferred", 6);
     if (nice.length) els.list.append(sec("Nice to have", [bullets(nice.slice(0, 6))]));
-    if (s?.keywords?.length) els.list.append(sec("Keywords", [h("div", { class: "chips" }, ...s.keywords.slice(0, 20).map((k) => h("span", { class: "chip kw" }, k)))]));
+    const m = ps.entry.match;
+    if (m?.missing?.length) els.list.append(sec("Missing from your resume", [h("div", { class: "chips" }, ...m.missing.slice(0, 16).map((k) => h("span", { class: "chip miss" }, k)))]));
+    if (m?.matched?.length) els.list.append(sec("In your resume", [h("div", { class: "chips" }, ...m.matched.slice(0, 20).map((k) => h("span", { class: "chip kw" }, k)))]));
+    else if (s?.keywords?.length) els.list.append(sec("Keywords", [h("div", { class: "chips" }, ...s.keywords.slice(0, 20).map((k) => h("span", { class: "chip kw" }, k)))]));
+    if (!m && !ps.noResumeNote) els.list.append(h("p", { class: "ai-note", style: "color:var(--label-2)" }, "Add your resume in Appliqué's settings to see how well it matches."));
     if (!s) {
       const does = lines("responsibilities", 5);
       if (does.length) els.list.append(sec("What you'd do", [bullets(does)]));
@@ -473,7 +501,8 @@
     const ps = state.posting;
     if (view === "posting" && ps) {
       if (!els.tabIcon.querySelector(".ldr") && L()) els.tabIcon.innerHTML = loaderSVG();
-      const label = { reading: "Reading job", summarizing: "Summarizing", done: "Job summary", read: "Job summary", manual: "Read this job", consent: "Set up", error: "Couldn't read" }[ps.phase] || "Job";
+      const matched = ps.entry?.match && (ps.phase === "done" || ps.phase === "read") ? `${ps.entry.match.percent}% match` : null;
+      const label = matched || { reading: "Reading job", summarizing: "Summarizing", done: "Job summary", read: "Job summary", manual: "Read this job", consent: "Set up", error: "Couldn't read" }[ps.phase] || "Job";
       els.count.textContent = label;
       els.tab.setAttribute("aria-label", `Appliqué: ${label}`);
     } else if (els.tabIcon.querySelector(".ldr")) {

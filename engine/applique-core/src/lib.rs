@@ -11,6 +11,8 @@
 pub mod jd;
 pub mod keywords;
 pub mod resume;
+pub mod skills;
+mod skills_data;
 
 #[cfg(target_arch = "wasm32")]
 pub mod wasm;
@@ -20,6 +22,6 @@ pub fn info() -> serde_json::Value {
     serde_json::json!({
         "name": env!("CARGO_PKG_NAME"),
         "version": env!("CARGO_PKG_VERSION"),
-        "modules": ["keywords", "jd", "resume"],
+        "modules": ["keywords", "jd", "resume", "skills"],
     })
 }

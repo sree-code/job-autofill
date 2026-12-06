@@ -86,6 +86,7 @@ async function saveJobNow(posting, extra) {
     notes: prev?.notes || "",
     fill: prev?.fill || null,
     appliedAt: prev?.appliedAt || null,
+    match: sameText ? prev?.match || null : null,
     ...extra,
   };
   jobs[posting.id] = entry;
@@ -185,6 +186,22 @@ export async function deleteJobs() {
   await storage.set(JOBS_KEY, {});
 }
 
+/**
+ * Keyword match: the posting's keywords (the AI summary's, else the skills the
+ * engine finds in the posting) against the resume text. Local, a few ms.
+ * Returns null when there's no resume text yet.
+ */
+export async function matchJob(id) {
+  const { resumeText } = await chrome.storage.local.get("resumeText");
+  if (!resumeText) return null;
+  const entry = await getJob(id);
+  if (!entry) return null;
+  const e = await engine();
+  const m = JSON.parse(e.keywordMatch(entry.posting?.description || "", resumeText, JSON.stringify(entry.summary?.keywords || [])));
+  if (!m.matched.length && !m.missing.length) return null;
+  return patchJob(id, { match: { ...m, at: new Date().toISOString() } });
+}
+
 /** What gets sent to the AI: the posting only, never the user's profile. */
 export function summaryPrompt(p) {
   const salary = p.salary ? `${p.salary.currency || ""} ${p.salary.min ?? ""}-${p.salary.max ?? ""} per ${p.salary.unit || "?"}` : "";
@@ -219,7 +236,8 @@ export async function summarizeJob(id, { settings, fetchImpl } = {}) {
   });
   const latencyMs = Math.round(performance.now() - t0);
   if (res.refused || !res.parsed) return { error: res.refused ? "refused" : "unparsed", latencyMs, provider: session.provider, model: session.model };
-  const updated = await patchJob(id, { summary: res.parsed, summaryAt: new Date().toISOString(), summaryBy: `${session.provider}/${session.model}` });
+  let updated = await patchJob(id, { summary: res.parsed, summaryAt: new Date().toISOString(), summaryBy: `${session.provider}/${session.model}` });
+  updated = (await matchJob(id).catch(() => null)) || updated; // the AI's keywords are sharper than the vocabulary's
   return { entry: updated, latencyMs, provider: session.provider, model: session.model };
 }
 

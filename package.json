@@ -1,6 +1,6 @@
 {
   "name": "job-autofill",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "private": true,
   "type": "module",
   "scripts": {
@@ -16,7 +16,7 @@
     "test:e2e": "node build.mjs && node test/panel-e2e.mjs && node test/learn-e2e.mjs && node test/engine-extension-e2e.mjs && node test/jobs-extension-e2e.mjs && node test/fillall-e2e.mjs && node test/dashboard-e2e.mjs && node test/resume-e2e.mjs",
     "engine": "node scripts/build-engine.mjs",
     "engine:test": "node scripts/build-engine.mjs --test",
-    "engine:golden": "node engine/scripts/gen-golden.mjs && node engine/scripts/gen-labels-golden.mjs"
+    "engine:golden": "node engine/scripts/gen-golden.mjs && node engine/scripts/gen-labels-golden.mjs && node engine/scripts/gen-skills.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.10.0",

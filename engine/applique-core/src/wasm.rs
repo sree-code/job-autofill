@@ -2,7 +2,7 @@
 //! surface stays small and stable while the engine grows.
 use wasm_bindgen::prelude::*;
 
-use crate::{jd, keywords, resume};
+use crate::{jd, keywords, resume, skills};
 
 #[wasm_bindgen(js_name = engineInfo)]
 pub fn engine_info() -> String {
@@ -52,4 +52,12 @@ pub fn derive_labels(url: &str, title: &str) -> String {
 #[wasm_bindgen(js_name = parseResume)]
 pub fn parse_resume(text: &str) -> String {
     serde_json::to_string(&resume::parse(text)).unwrap_or_else(|_| "{}".into())
+}
+
+/// Posting text, resume text and the AI summary's keywords (JSON array, may be empty)
+/// → `{percent, matched, missing, source}` as JSON.
+#[wasm_bindgen(js_name = keywordMatch)]
+pub fn keyword_match(posting: &str, resume_text: &str, ai_keywords_json: &str) -> String {
+    let ai: Vec<String> = serde_json::from_str(ai_keywords_json).unwrap_or_default();
+    serde_json::to_string(&skills::keyword_match(posting, resume_text, &ai)).unwrap_or_else(|_| "{}".into())
 }

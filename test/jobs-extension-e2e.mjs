@@ -80,6 +80,7 @@ try {
   await setup.goto(`chrome-extension://${id}/src/popup.html`);
   await setup.evaluate((base, capPort, token) => chrome.storage.local.set({
     account: { email: "tester@example.com" }, // this build requires Google sign-in; stand in for it
+    resumeText: "Backend engineer. Built Java services on PostgreSQL and Kubernetes.",
     settings: { telemetry: true, telemetryURL: `${base}/v1/events`, apiKey: "test-key", provider: "deepseek", baseURL: base, careerOps: true, careerOpsPort: capPort, careerOpsToken: token, autoFill: false },
   }), base, capPort, token);
   await setup.close();
@@ -94,7 +95,8 @@ try {
   assert.equal(s.open, false, "posting pages start collapsed");
   assert.equal(s.pillLoader, "busy", "pill shows the working loader");
   await shot(page, "1-pill-working.png");
-  s = await waitFor(page, (s) => s?.pillText === "Job summary");
+  s = await waitFor(page, (s) => /% match$/.test(s?.pillText || ""));
+  assert.equal(s.pillText, "60% match", "pill shows the keyword match (3 of the AI's 5 keywords are in the resume)");
   assert.equal(s.pillLoader, "done", "loader folded into the check");
   assert.equal(await badge(`${base}/jobs/*`), "•", "toolbar dot on a job tab");
   await page.evaluate(() => document.getElementById("applique-panel-host").shadowRoot.querySelector(".tab").click());
@@ -105,7 +107,8 @@ try {
   assert.equal(s.title, "Senior Backend Engineer, Payments");
   assert.equal(s.org, "Northwind Labs · New York, NY, US");
   assert.ok(s.chips.includes("Hybrid") && s.chips.includes("Full-time") && s.chips.some((c) => /165K.*210K/.test(c)), s.chips.join(","));
-  assert.deepEqual(s.sections, ["In short", "Watch out", "Must-haves", "Nice to have", "Keywords", "Details"]);
+  assert.deepEqual(s.sections, ["In short", "Watch out", "Must-haves", "Nice to have", "Missing from your resume", "In your resume", "Details"]);
+  assert.match(await page.evaluate(() => document.getElementById("applique-panel-host").shadowRoot.querySelector(".match").textContent), /60% keyword match\s*3 of 5 AI-picked keywords in your resume/);
   assert.match(s.sub, /Summarized with DeepSeek/);
   assert.match(s.fine, /Also saved to career-ops/);
   assert.equal(aiCalls.length, 1);
@@ -128,7 +131,7 @@ try {
 
   // Revisit: same job, no second AI call.
   await page.reload({ waitUntil: "domcontentloaded" });
-  s = await waitFor(page, (s) => s?.pillText === "Job summary");
+  s = await waitFor(page, (s) => s?.pillText === "60% match");
   assert.equal(aiCalls.length, 1, "summary is reused for a job already read");
 
   // 2) SPA navigation away from the posting: panel and dot go.
@@ -141,13 +144,14 @@ try {
   const p2 = await browser.newPage();
   await p2.setViewport({ width: 1280, height: 800 });
   await p2.goto(`${base}/careers/123-data-engineer`, { waitUntil: "domcontentloaded" });
-  s = await waitFor(p2, (s) => s?.pillText === "Job summary", 10000);
+  s = await waitFor(p2, (s) => /% match$|Job summary/.test(s?.pillText || ""), 10000);
   assert.ok(s?.pill, "plain career page detected");
   const plain = await worker.evaluate(() => chrome.storage.local.get("jobs").then((r) => Object.values(r.jobs).find((j) => j.posting.title === "Data Engineer")));
   assert.equal(plain.posting.source, "page");
   assert.equal(plain.posting.company, "Fabrikam");
   assert.deepEqual([plain.posting.salary.min, plain.posting.salary.max], [120000, 145000]);
   assert.deepEqual(plain.posting.sections.map((x) => x.kind).slice(1, 4), ["responsibilities", "requirements", "preferred"]);
+  assert.equal(plain.match.source, "ai", "the summary's keywords were used once the AI answered");
 
   // 4) A list of jobs and an article: nothing.
   for (const u of ["/jobs", "/blog/resume-tips"]) {

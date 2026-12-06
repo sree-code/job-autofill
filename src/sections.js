@@ -1,4 +1,4 @@
-// Repeated sections: "Work experience" and "Education" blocks where job 1,
+// Repeated sections: "Work experience", "Education" and "Websites" blocks where job 1,
 // job 2… each have their own Job title / Company / From / To fields. Each field
 // gets the matching entry from profile.experience[] or profile.education[], so
 // job 2's title is never filled with the current title.
@@ -20,6 +20,7 @@
       ["title", /title|position|role|designation|job/i],
       ["location", /location|city|place|country/i],
     ],
+    websites: [["url", /url|website|link|address|web/i]],
     education: [
       ["gpa", /gpa|grade|result|score|cgpa|percentage/i],
       ["major", /major|field[\s_-]*of[\s_-]*study|discipline|area of study|specializ|subject|course/i],
@@ -39,15 +40,18 @@
     const own = ident(el);
     if (EXP.test(own) && !/years?/i.test(own)) return "experience";
     if (EDU.test(own)) return "education";
+    if (/websites?\b|webaddress|web_address/i.test(own)) return "websites";
     let n = el.parentElement;
     for (let i = 0; n && i < 10; i++, n = n.parentElement) {
       const attrs = [n.id, typeof n.className === "string" ? n.className : "", n.getAttribute("data-automation-id"), n.getAttribute("aria-label")].filter(Boolean).join(" ");
       if (/experience|employment|work[\s_-]*history/i.test(attrs)) return "experience";
       if (/education|academic/i.test(attrs)) return "education";
+      if (/websites?(section|\b)/i.test(attrs)) return "websites";
       const head = n.querySelector?.(":scope > h2, :scope > h3, :scope > h4, :scope > legend, :scope > [role=heading]");
       const t = head?.textContent || "";
       if (/work experience|employment|work history|professional experience/i.test(t)) return "experience";
       if (/^\s*education/i.test(t)) return "education";
+      if (/^\s*websites?\b/i.test(t)) return "websites";
     }
     return null;
   }
@@ -95,6 +99,7 @@
       const section = sectionOf(el);
       if (!section) continue;
       const label = `${describe(el)} ${ident(el)}`;
+      if (section === "websites" && /linked\s?in|github|twitter|x\.com|facebook|instagram/i.test(label)) continue;
       const tick = el.type === "checkbox" || el.type === "radio";
       // "I currently work here" is a tick box; a text field mentioning "present" is something else.
       const sub = SUB[section].find(([name, re]) => (name !== "current" || tick) && re.test(label))?.[0];
@@ -107,9 +112,20 @@
     return out;
   }
 
+  /** The profile's list for a section; websites come from the profile's links. */
+  function listFor(profile, section) {
+    if (section === "experience") return profile.experience;
+    if (section === "education") return profile.education;
+    if (section === "websites") {
+      const urls = Array.isArray(profile.websites) ? profile.websites : [profile.portfolio, profile.github];
+      return [...new Set(urls.filter(Boolean))].map((url) => ({ url }));
+    }
+    return null;
+  }
+
   /** The value for one planned field, or null when the profile has no such entry. */
   function valueFor(el, p, profile) {
-    const list = p.section === "experience" ? profile.experience : profile.education;
+    const list = listFor(profile, p.section);
     const e = Array.isArray(list) ? list[p.index] : null;
     if (!e) return null;
     if (p.sub === "current") return e.current ? "Yes" : null;
@@ -134,5 +150,5 @@
   ];
   const degreeAliases = (v) => DEGREES.find(([re]) => re.test(String(v || "").trim()))?.[1] || [];
 
-  NS.sections = { plan, valueFor, sectionOf, dateFor, degreeAliases };
+  NS.sections = { plan, valueFor, listFor, sectionOf, dateFor, degreeAliases };
 })();

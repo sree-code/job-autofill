@@ -221,7 +221,7 @@
   // "Add" / "Add Another" in that section (Workday starts with one or none). Stops as
   // soon as a press doesn't add a block, so it can never run away.
   function addButtonFor(section) {
-    const words = section === "experience" ? /experience|employment|work history|job/i : /education|school|degree/i;
+    const words = { experience: /experience|employment|work history|job/i, education: /education|school|degree/i, websites: /website|link|url/i }[section];
     return [...document.querySelectorAll("button, [role=button], a[href='#'], a:not([href])")].find((b) => {
       if (b.closest("#applique-panel-host") || !b.getClientRects().length || b.disabled) return false;
       const t = (b.getAttribute("aria-label") || b.textContent || "").replace(/\s+/g, " ").trim();
@@ -232,9 +232,9 @@
   async function addMissingBlocks(profile) {
     if (!NS.sections) return;
     const count = (section) => new Set([...NS.sections.plan(matcher.collectControls(), matcher.describe).values()]
-      .filter((p) => p.section === section && (p.sub === "title" || p.sub === "company" || p.sub === "school")).map((p) => p.index)).size;
-    for (const section of ["experience", "education"]) {
-      const want = Math.min(10, (section === "experience" ? profile.experience : profile.education)?.length || 0);
+      .filter((p) => p.section === section && ["title", "company", "school", "url"].includes(p.sub)).map((p) => p.index)).size;
+    for (const section of ["experience", "education", "websites"]) {
+      const want = Math.min(10, NS.sections.listFor(profile, section)?.length || 0);
       let have = count(section);
       for (let guard = 0; guard < 10 && have < want; guard++) {
         const btn = addButtonFor(section);
@@ -288,7 +288,7 @@
       const controls = matcher.collectControls();
       // Work experience / education blocks: job 2's fields get job 2 from the profile.
       const sectionPlan = NS.sections ? NS.sections.plan(controls, matcher.describe) : new Map();
-      const hasList = (section) => Array.isArray(section === "experience" ? profile.experience : profile.education);
+      const hasList = (section) => (NS.sections.listFor(profile, section) || []).length > 0 || (section !== "websites" && Array.isArray(NS.sections.listFor(profile, section)));
       let step = 0;
       panel()?.update({ phase: "filling", done: 0, total: controls.length });
       for (const el of controls) {
