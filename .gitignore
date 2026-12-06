@@ -9,3 +9,4 @@ telemetry-data/
 .vercel/
 store/build/
 engine/target/
+store/job-autofill-*/
